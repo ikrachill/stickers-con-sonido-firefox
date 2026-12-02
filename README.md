@@ -12,7 +12,7 @@ Los pasos de abajo también sirven para Zen. Si querés que la extensión quede 
 
 ### Método 1 · Instalación permanente con el paquete firmado
 
-1. En la sección **Releases** de este repositorio, abrí la publicación de la versión que querés instalar y buscá el archivo `.xpi` firmado entre los archivos adjuntos. [Descargar el .xpi firmado](https://github.com/ikrachill/stickers-con-sonido-firefox/releases/download/v0.8.1-firefox/stickers-con-sonido-firefox.xpi)
+1. En la sección **Releases** de este repositorio, abrí la publicación de la versión que querés instalar y buscá el archivo `.xpi` firmado entre los archivos adjuntos. [![Descargar .xpi](https://img.shields.io/badge/Descargar-.xpi%20firmado-green?style=for-the-badge&logo=firefox)](https://github.com/ikrachill/stickers-con-sonido-firefox/releases/download/v0.8.1-firefox/stickers-con-sonido-firefox.xpi)
 2. Descargá el `.xpi` y dejalo tal cual. Arrastralo desde tu carpeta de descargas a una ventana de Firefox o Zen.
 3. Cuando el navegador te pida confirmación, revisá los permisos y elegí **Añadir**.
 4. Abrí WhatsApp Web. Si ya lo tenías abierto, recargá la pestaña. Buscá **Stickers con sonido** en el menú de extensiones.
