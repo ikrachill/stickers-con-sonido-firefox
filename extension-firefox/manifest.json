@@ -28,15 +28,14 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://whatsapp.com/*"],
+      "matches": ["https://web.whatsapp.com/*"],
       "js": ["src/bridge.js"],
       "run_at": "document_start"
     },
     {
       "matches": ["https://web.whatsapp.com/*"],
       "js": ["src/logger.js", "src/i18n.js", "src/convert.js", "src/wa.js", "src/ui.js", "src/main.js"],
-      "run_at": "document_idle",
-      "world": "MAIN"
+      "run_at": "document_idle"
     }
   ],
   "browser_specific_settings": {
