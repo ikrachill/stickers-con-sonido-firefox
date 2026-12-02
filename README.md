@@ -1,6 +1,6 @@
 ﻿# Stickers con sonido (Adaptación para Firefox/Zen)
 
-¿Tenés un video, una imagen o un GIF que quedaría mejor como sticker con sonido? Con esta extensión podés armarlo en el navegador, revisar cómo queda y mandarlo desde WhatsApp Web. Este fork parte de la extensión de Shirtep para Chrome, Edge y Brave y la adapta para Firefox y Zen.
+ Con esta extensión podés armar stickers con audio desde el navegador, revisar cómo queda y mandarlo desde WhatsApp Web. Este fork parte de la extensión de Shirtep para Chrome, Edge y Brave y la adapto para Firefox y Zen.
 
 El proyecto es gratis y sin fines de lucro. La conversión se hace en tu navegador. El sticker se envía a WhatsApp cuando lo mandás desde el chat.
 
@@ -52,25 +52,10 @@ Para reproducirlo, la otra persona necesita una versión de WhatsApp que admita 
 
 El código original está en [`extension-chrome/`](extension-chrome/). Si usás Chrome, Edge o Brave, abrí la página de extensiones del navegador, activá **Modo de desarrollador** y elegí **Cargar extensión sin empaquetar**. Seleccioná la carpeta `extension-chrome`, que contiene el manifiesto de esa versión.
 
-## Diferencias con la versión original
-
-Las dos versiones usan Manifest V3. Estos son los cambios en el manifiesto de la adaptación.
-
-- **Script de fondo.** Chrome declara `background.js` como `background.service_worker`. En Firefox y Zen se carga ese mismo archivo con `background.scripts`, que es la forma en que Firefox admite este script de fondo.
-- **Configuración de Gecko.** El bloque `browser_specific_settings.gecko` define un ID fijo para la extensión y declara Firefox 142 como versión mínima. También incluye `data_collection_permissions.required` con el valor `["none"]`, la declaración de que la extensión no requiere recopilar datos.
-- **Permisos y sitios.** Se mantuvieron el permiso `storage` y el acceso declarado a `https://web.whatsapp.com/*`. La adaptación agrega la declaración de datos de Gecko y cambia, por separado, el patrón de ejecución de `src/bridge.js` de `https://web.whatsapp.com/*` a `https://whatsapp.com/*`. El resto de los scripts de contenido sigue apuntando a `web.whatsapp.com`.
-- **Página de opciones.** La adaptación usa `options_ui` para abrir `registro.html` en una pestaña cuando entrás al registro desde las opciones de la extensión.
-
-## Si algo falla
-
-- **Firefox rechaza el paquete.** Fijate que hayas descargado el `.xpi` firmado de **Releases**. Si tenés el código fuente, cargá el manifiesto desde `about:debugging`.
-- **El complemento desapareció al cerrar el navegador.** Si lo cargaste desde `about:debugging`, volvé a cargar el manifiesto. La instalación con el paquete firmado se conserva entre sesiones.
-- **Tocás el ícono y no se abre el panel.** Fijate que estés en WhatsApp Web y recargá la pestaña. Si sigue pasando, indicá qué navegador y versión usás, cómo instalaste la extensión y qué hiciste antes del fallo.
-- **El navegador carga la extensión pero falla al convertir.** La conversión de audio depende de la compatibilidad de tu navegador con WebCodecs y la codificación Opus. Si aparece un error de conversión, incluí el texto del error al reportarlo.
 
 ## Créditos
 
-Shirtep creó la extensión original y el flujo para armar y enviar stickers con sonido desde WhatsApp Web. Este repositorio parte de ese trabajo y lo adapta para Firefox y Zen. [Repositorio original de Shirtep](https://github.com/Shirtep/WA-audio-stickers)
+Shirtep creó la extensión original y el flujo para armar y enviar stickers con sonido desde WhatsApp Web. Este repositorio parte de ese trabajo y la adaptación lo hago yo para Firefox, Zen y derivados. [Repositorio original de Shirtep](https://github.com/Shirtep/WA-audio-stickers)
 
 ## Licencia
 
