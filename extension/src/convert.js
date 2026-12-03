@@ -374,6 +374,12 @@
   }
 
   // ---------------------------------------------------------------- WebP
+  // Una vista explicita evita que subarray consulte el constructor del objeto.
+  function viewBytes(bytes, start, end) {
+    const offset = Math.min(start, bytes.length);
+    return new Uint8Array(bytes.buffer, bytes.byteOffset + offset, Math.min(end, bytes.length) - offset);
+  }
+
   function readChunks(bytes) {
     const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const tag = (o) => String.fromCharCode(bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]);
@@ -383,7 +389,7 @@
     while (i + 8 <= bytes.length) {
       const fourcc = tag(i);
       const size = dv.getUint32(i + 4, true);
-      chunks.push({ fourcc, data: bytes.subarray(i + 8, i + 8 + size) });
+      chunks.push({ fourcc, data: viewBytes(bytes, i + 8, i + 8 + size) });
       i += 8 + size + (size & 1);
     }
     return chunks;
@@ -631,57 +637,104 @@
     return chans;
   }
 
-  async function encodeOpus(chans, bitrate = 32000) {
-    if (typeof AudioEncoder === "undefined") throw new Error(T("conv.noAudioEncoder"));
+  async function encodeOpus(chans, bitrate = 32000, wasmOnly = false) {
     const nch = chans.length;
     const base = { codec: "opus", sampleRate: SAMPLE_RATE, numberOfChannels: nch, bitrate };
-    // Mono: el modo de voz, como los stickers de WhatsApp. Estéreo: el modo de música, que conserva más detalle.
-    const opus = nch === 2 ? { frameDuration: 20000, complexity: 10, application: "audio", signal: "music" }
-      : { frameDuration: 20000, complexity: 10, application: "voip", signal: "voice" };
-    const candidates = [
-      { ...base, bitrateMode: "variable", opus },
-      { ...base, bitrateMode: "variable", opus: { frameDuration: 20000 } },
-      base,
-    ];
-    let config = null;
-    for (const c of candidates) {
-      try { if ((await AudioEncoder.isConfigSupported(c)).supported) { config = c; break; } } catch (e) { /* probar siguiente */ }
-    }
-    if (!config) throw new Error(T("conv.noOpus"));
-    const packets = [];
-    let description = null;
-    let encError = null;
-    const enc = new AudioEncoder({
-      output: (chunkOut, meta) => {
-        const b = new Uint8Array(chunkOut.byteLength);
-        chunkOut.copyTo(b);
-        packets.push(b);
-        if (!description && meta && meta.decoderConfig && meta.decoderConfig.description) {
-          const d = meta.decoderConfig.description;
-          description = d instanceof ArrayBuffer ? new Uint8Array(d) : new Uint8Array(d.buffer, d.byteOffset, d.byteLength);
+
+    async function encodeWithWebCodecs() {
+      // Mono: el modo de voz, como los stickers de WhatsApp. Estéreo: el modo de música, que conserva más detalle.
+      const opus = nch === 2 ? { frameDuration: 20000, complexity: 10, application: "audio", signal: "music" }
+        : { frameDuration: 20000, complexity: 10, application: "voip", signal: "voice" };
+      const candidates = [
+        { ...base, bitrateMode: "variable", opus },
+        { ...base, bitrateMode: "variable", opus: { frameDuration: 20000 } },
+        base,
+      ];
+      let config = null;
+      for (const c of candidates) {
+        try { if ((await AudioEncoder.isConfigSupported(c)).supported) { config = c; break; } } catch (e) { /* probar siguiente */ }
+      }
+      if (!config) throw new Error(T("conv.noOpus"));
+      const packets = [];
+      let description = null;
+      let encError = null;
+      const enc = new AudioEncoder({
+        output: (chunkOut, meta) => {
+          const b = new Uint8Array(chunkOut.byteLength);
+          chunkOut.copyTo(b);
+          packets.push(b);
+          if (!description && meta && meta.decoderConfig && meta.decoderConfig.description) {
+            const d = meta.decoderConfig.description;
+            description = ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength) : new Uint8Array(d);
+          }
+        },
+        error: (e) => { encError = e; },
+      });
+      try {
+        enc.configure(config);
+        const BLOCK = 960 * 50;
+        const total = chans[0].length;
+        for (let i = 0; i < total; i += BLOCK) {
+          const n = Math.min(BLOCK, total - i);
+          const data = new Float32Array(n * nch); // planar: todo el canal 0, luego todo el canal 1
+          chans.forEach((pcm, c) => data.set(new Float32Array(pcm.buffer, pcm.byteOffset + i * Float32Array.BYTES_PER_ELEMENT, n), c * n));
+          const ad = new AudioData({ format: "f32-planar", sampleRate: SAMPLE_RATE, numberOfFrames: n, numberOfChannels: nch, timestamp: Math.round((i / SAMPLE_RATE) * 1e6), data });
+          try {
+            enc.encode(ad);
+          } finally {
+            ad.close();
+          }
         }
-      },
-      error: (e) => { encError = e; },
+        await enc.flush();
+      } finally {
+        if (enc.state !== "closed") enc.close();
+      }
+      if (encError) throw encError;
+      let preSkip = 312;
+      if (description && description.length >= 12 && String.fromCharCode(...viewBytes(description, 0, 8)) === "OpusHead") {
+        preSkip = description[10] | (description[11] << 8);
+      }
+      return { packets, preSkip, config };
+    }
+
+    if (!wasmOnly && typeof AudioEncoder !== "undefined") {
+      try {
+        return await encodeWithWebCodecs();
+      } catch (error) {
+        log("warn", "audio:webcodecs", String(error));
+      }
+    }
+
+    if (WAAS.bridge?.encodeOpus) return WAAS.bridge.encodeOpus(chans, bitrate);
+
+    const { createEncoder, Application, Signal } = await import("libopus-wasm");
+    const encoder = await createEncoder({
+      sampleRate: SAMPLE_RATE,
+      channels: nch,
+      application: nch === 2 ? Application.Audio : Application.Voip,
+      bitrate,
     });
-    enc.configure(config);
-    const BLOCK = 960 * 50;
+    const packets = [];
+    const preSkip = 312;
     const total = chans[0].length;
-    for (let i = 0; i < total; i += BLOCK) {
-      const n = Math.min(BLOCK, total - i);
-      const data = new Float32Array(n * nch); // planar: todo el canal 0, luego todo el canal 1
-      chans.forEach((pcm, c) => data.set(pcm.subarray(i, i + n), c * n));
-      const ad = new AudioData({ format: "f32-planar", sampleRate: SAMPLE_RATE, numberOfFrames: n, numberOfChannels: nch, timestamp: Math.round((i / SAMPLE_RATE) * 1e6), data });
-      enc.encode(ad);
-      ad.close();
+    try {
+      encoder.setSignal(nch === 2 ? Signal.Music : Signal.Voice);
+      const frame = new Float32Array(encoder.frameSize * nch);
+      // El relleno cubre el retardo del encoder y completa el ?ltimo cuadro.
+      for (let offset = 0; offset < total + preSkip; offset += encoder.frameSize) {
+        frame.fill(0);
+        const samples = Math.min(encoder.frameSize, total - offset);
+        for (let i = 0; i < samples; i++) {
+          for (let channel = 0; channel < nch; channel++) {
+            frame[i * nch + channel] = chans[channel][offset + i];
+          }
+        }
+        packets.push(encoder.encodeFloat(frame));
+      }
+    } finally {
+      encoder.free();
     }
-    await enc.flush();
-    enc.close();
-    if (encError) throw encError;
-    let preSkip = 312;
-    if (description && description.length >= 12 && String.fromCharCode(...description.subarray(0, 8)) === "OpusHead") {
-      preSkip = description[10] | (description[11] << 8);
-    }
-    return { packets, preSkip, config };
+    return { packets, preSkip, config: null };
   }
 
   // Ogg (RFC 3533) + encapsulado Opus (RFC 7845)
@@ -724,6 +777,57 @@
     dv.setUint32(22, oggCrc(page), true);
     return page;
   }
+  function opusFrameSamples(toc) {
+    const config = toc >> 3;
+    return config < 12 ? [480, 960, 1920, 2880][config & 3]
+      : config < 16 ? 480 << (config & 1) : 120 << (config & 3);
+  }
+
+  // Agrupa hasta tres cuadros de 20 ms con el mismo TOC, sin recodificar.
+  // Los paquetes que ya contienen varios cuadros se conservan.
+  function repacketizeOpus(packets) {
+    const output = [];
+    for (let i = 0; i < packets.length;) {
+      const first = packets[i];
+      const toc = first[0];
+      if (!first.length || first.length > 1276 || (toc & 3) !== 0 || opusFrameSamples(toc) !== 960) {
+        output.push(first);
+        i++;
+        continue;
+      }
+
+      const group = [first];
+      i++;
+      while (group.length < 3 && packets[i]?.[0] === toc && packets[i].length <= 1276) {
+        group.push(packets[i++]);
+      }
+
+      // VBR usa la longitud de todos los cuadros salvo el ultimo (RFC 6716).
+      const variable = group.some(packet => packet.length !== first.length);
+      const header = [toc | 3, group.length | (variable ? 0x80 : 0)];
+      if (variable) {
+        for (let j = 0; j < group.length - 1; j++) {
+          const length = group[j].length - 1;
+          if (length < 252) header.push(length);
+          else {
+            const low = 252 + (length & 3);
+            header.push(low, (length - low) / 4);
+          }
+        }
+      }
+      const bytes = new Uint8Array(header.length + group.reduce((sum, packet) => sum + packet.length - 1, 0));
+      bytes.set(header);
+      let offset = header.length;
+      for (const packet of group) {
+        const frame = viewBytes(packet, 1, packet.length);
+        bytes.set(frame, offset);
+        offset += frame.length;
+      }
+      output.push(bytes);
+    }
+    return output;
+  }
+
   function buildOggOpus(packets, preSkip, totalSamples, channels = 1) {
     const serial = (Math.random() * 0xffffffff) >>> 0;
     const head = new Uint8Array(19);
@@ -737,15 +841,35 @@
     new DataView(tags.buffer).setUint32(8, vendor.length, true);
     tags.set(vendor, 12);
     const pages = [oggPage(0x02, 0, serial, 0, [head]), oggPage(0x00, 0, serial, 1, [tags])];
-    const finalGranule = preSkip + totalSamples;
-    const PER_PAGE = 50; // ~1 s por página con cuadros de 20 ms
+    const targetGranule = preSkip + totalSamples;
     let seq = 2;
-    for (let i = 0; i < packets.length; i += PER_PAGE) {
-      const group = packets.slice(i, i + PER_PAGE);
-      const last = i + PER_PAGE >= packets.length;
-      const granule = last ? finalGranule : Math.min(finalGranule, preSkip + (i + group.length) * 960);
-      pages.push(oggPage(last ? 0x04 : 0x00, granule, serial, seq++, group));
+    let granule = 0;
+    let group = [];
+    let segments = 0;
+    let pageSamples = 0;
+    for (const packet of packets) {
+      const packetSegments = Math.floor(packet.length / 255) + 1;
+      const toc = packet[0];
+      const frameSamples = opusFrameSamples(toc);
+      const code = toc & 3;
+      const frames = code === 0 ? 1 : code === 3 ? packet[1] & 63 : 2;
+      const samples = frameSamples * frames;
+      if (!packet.length || !samples || samples > 5760) throw new Error("Invalid Opus packet duration");
+      if (group.length && (segments + packetSegments > 255 || pageSamples >= SAMPLE_RATE)) {
+        pages.push(oggPage(0, granule, serial, seq++, group));
+        group = [];
+        segments = 0;
+        pageSamples = 0;
+      }
+      group.push(packet);
+      segments += packetSegments;
+      pageSamples += samples;
+      granule += samples;
+      // El recorte final se aplica al ultimo paquete necesario.
+      if (granule >= targetGranule) break;
     }
+    if (!group.length || granule <= preSkip) throw new Error("Opus stream has no playable samples");
+    pages.push(oggPage(0x04, Math.min(targetGranule, granule), serial, seq, group));
     return concat(pages);
   }
 
@@ -756,10 +880,10 @@
     return btoa(s);
   }
 
-  async function verifyOgg(bytes) {
+  async function verifyAudio(bytes) {
     try {
       const ctx = new OfflineAudioContext(1, SAMPLE_RATE, SAMPLE_RATE);
-      const buf = await ctx.decodeAudioData(bytes.slice().buffer);
+      const buf = await ctx.decodeAudioData(new Uint8Array(bytes).buffer);
       return { ok: true, duracion: +buf.duration.toFixed(3), canales: buf.numberOfChannels };
     } catch (e) {
       return { ok: false, error: String(e && e.message ? e.message : e) };
@@ -772,7 +896,7 @@
   async function packIdFor(packName, publisher) {
     if (!packName && !publisher) return crypto.randomUUID();
     const h = new Uint8Array(await crypto.subtle.digest("SHA-256", te.encode("stickers-con-sonido|" + packName + "|" + publisher)));
-    const x = Array.from(h.subarray(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
+    const x = Array.from(viewBytes(h, 0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
     return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20, 32)}`;
   }
   async function stickerMeta({ packName = "", publisher = "", soundSha }) {
@@ -918,7 +1042,7 @@
   }
 
   // Paso 2: codifica el audio y el sticker con la combinación elegida.
-  async function create(an, { side, fps, syncMs = 0, still = false, stereo = false, audio = null, onProgress, signal, packName = "", publisher = "" }) {
+  async function create(an, { side, fps, syncMs = 0, still = false, stereo = false, audioFormat = "ogg", audio = null, onProgress, signal, packName = "", publisher = "" }) {
     if (!an || !an.frames) throw new Error(T("conv.calcFirst"));
     syncMs = Math.max(0, Math.min(1000, Math.round(+syncMs || 0)));
     still = !!still && an.visual.kind === "image";
@@ -935,20 +1059,46 @@
 
     prog(T("conv.extractingAudio"), 0);
     // Un audio aparte se corta donde el usuario quiera: se suaviza el corte para evitar clics.
-    const pcm = await extractAudio(A.file, A.start, A.dur, A.file !== an.visual.file ? 8 : 0, stereo);
+    const pcm = await extractAudio(A.file, A.start, A.dur, A.file !== an.visual.file ? 8 : 0, stereo && audioFormat !== "m4a");
     const nch = pcm.length;
     const ap = audioPlan(A.dur, nch);
-    const bitrate = ap.bitrate;
-    if (!ap.fits) throw new Error(T("conv.audioTooLong", { sec: Math.round(A.dur), min: ap.maxMinutes }));
+    const bitrate = audioFormat === "m4a" ? Math.min(64000, Math.max(12000, Math.floor(0.9 * MAX_AUDIO_BYTES * 8 / A.dur))) : ap.bitrate;
+    if (audioFormat === "m4a" ? bitrate * A.dur / 8 > 0.97 * MAX_AUDIO_BYTES : !ap.fits) throw new Error(T("conv.audioTooLong", { sec: Math.round(A.dur), min: ap.maxMinutes }));
     checkAbort(signal);
     prog(T("conv.encodingAudio"), 0.05);
-    const { packets, preSkip, config } = await encodeOpus(pcm, bitrate);
-    const ogg = buildOggOpus(packets, preSkip, pcm[0].length, nch);
-    if (ogg.length > MAX_AUDIO_BYTES) throw new Error(T("conv.audioTooBig", { kb: Math.round(ogg.length / 1000) }));
-    const soundSha = await sha256b64(ogg);
-    const oggCheck = await verifyOgg(ogg);
-    log(oggCheck.ok ? "info" : "error", "audio:ogg", { bytes: ogg.length, paquetes: packets.length, preSkip, config, verificacion: oggCheck, soundSha256: soundSha });
-    if (!oggCheck.ok) throw new Error(T("conv.audioUnplayable", { msg: oggCheck.error }));
+    let audioBytes;
+    const audioMime = audioFormat === "m4a" ? "audio/mp4" : "audio/ogg; codecs=opus";
+    if (audioFormat === "m4a") {
+      const encoded = await WAAS.bridge.encodeM4a(pcm[0], bitrate);
+      checkAbort(signal);
+      audioBytes = new Uint8Array(encoded);
+      if (audioBytes.length > MAX_AUDIO_BYTES) throw new Error(T("conv.audioTooBig", { kb: Math.round(audioBytes.length / 1000) }));
+      const check = await verifyAudio(audioBytes);
+      if (!check.ok) throw new Error(T("conv.audioUnplayable", { msg: check.error }));
+      log("info", "audio:m4a", { bytes: audioBytes.length, verificacion: check });
+    } else {
+      const { packets, preSkip, config } = await encodeOpus(pcm, bitrate);
+      let muxPackets = packets;
+      let ogg;
+      let oggCheck;
+      try {
+        muxPackets = repacketizeOpus(packets);
+        ogg = buildOggOpus(muxPackets, preSkip, pcm[0].length, nch);
+        if (ogg.length <= MAX_AUDIO_BYTES) oggCheck = await verifyAudio(ogg);
+      } catch (error) {
+        log("warn", "audio:repacketize", String(error));
+      }
+      if (!oggCheck?.ok) {
+        muxPackets = packets;
+        ogg = buildOggOpus(packets, preSkip, pcm[0].length, nch);
+        if (ogg.length > MAX_AUDIO_BYTES) throw new Error(T("conv.audioTooBig", { kb: Math.round(ogg.length / 1000) }));
+        oggCheck = await verifyAudio(ogg);
+      }
+      log(oggCheck.ok ? "info" : "error", "audio:ogg", { bytes: ogg.length, paquetes: muxPackets.length, paquetesOriginales: packets.length, preSkip, config, verificacion: oggCheck });
+      if (!oggCheck.ok) throw new Error(T("conv.audioUnplayable", { msg: oggCheck.error }));
+      audioBytes = ogg;
+    }
+    const soundSha = await sha256b64(audioBytes);
 
     const exifMeta = await stickerMeta({ packName, publisher, soundSha });
     const w = await encodeWebp(an, side, fps, exifMeta, { onProgress: prog, signal, syncMs, still });
@@ -957,16 +1107,16 @@
       duracion: dur, duracionAudio: A.dur, segundosAudio: Math.max(1, Math.round(A.dur)),
       fps: an.visual.kind === "image" ? null : w.fps, calidad: w.q, lado: w.side, cuadros: w.frames, isAnimated: !still,
       compensacionMs: syncMs, webpBytes: w.bytes.length, estimado: cell && cell.est,
-      oggBytes: ogg.length, audioKbps: Math.round(bitrate / 1000), canalesAudio: nch, soundSha256: soundSha, paquete: exifMeta["sticker-pack-name"] || "", autor: exifMeta["sticker-pack-publisher"] || "",
+      audioBytes: audioBytes.length, audioFormat, audioKbps: Math.round(bitrate / 1000), canalesAudio: nch, soundSha256: soundSha, paquete: exifMeta["sticker-pack-name"] || "", autor: exifMeta["sticker-pack-publisher"] || "",
       msTotal: Math.round(performance.now() - t0),
     };
     log("info", "crear:resultado", info);
     prog(T("conv.done"), 1);
-    return { webp: new Blob([w.bytes], { type: "image/webp" }), ogg: new Blob([ogg], { type: "audio/ogg; codecs=opus" }), info };
+    return { webp: new Blob([w.bytes], { type: "image/webp" }), audio: new Blob([audioBytes], { type: audioMime }), info };
   }
 
   // Atajo (pruebas): analizar + elegir (automático o fijo) + crear.
-  async function convert({ file, start = 0, duration, mode = "ajustar", visual, audio, fit, still = false, stereo = false, syncMs = 0, side = "auto", fps = "auto", onProgress, signal }) {
+  async function convert({ file, start = 0, duration, mode = "ajustar", visual, audio, fit, still = false, stereo = false, audioFormat = "ogg", syncMs = 0, side = "auto", fps = "auto", onProgress, signal }) {
     const an = await analyze({ file, start, duration, mode, visual, audio, fit, onProgress, signal });
     try {
       let c = an.auto;
@@ -975,7 +1125,7 @@
         c = ok.sort((x, y) => y.score - x.score)[0];
       }
       if (!c) throw new Error(T("conv.noComboFits"));
-      const r = await create(an, { side: c.side, fps: c.fps, syncMs, still, stereo, onProgress, signal });
+      const r = await create(an, { side: c.side, fps: c.fps, syncMs, still, stereo, audioFormat, onProgress, signal });
       r.analysis = { auto: an.auto, cells: an.cells, ms: an.ms, captureFps: an.captureFps, captureSide: an.captureSide };
       return r;
     } finally {
@@ -998,6 +1148,7 @@
     return out;
   }
 
+  WAAS.encodeOpus = encodeOpus;
   WAAS.convert = convert;
   WAAS.probeVideo = probeVideo;
   WAAS.probeAudio = probeAudio;

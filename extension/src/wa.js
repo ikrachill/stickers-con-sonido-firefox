@@ -5,7 +5,7 @@
   const log = (lvl, ev, data) => WAAS.log(lvl, ev, data);
   const T = (k, vars) => (WAAS.t ? WAAS.t(k, vars) : k);
   const W = (WAAS.wa = {});
-  const page = window.wrappedJSObject || window;
+  const page = (typeof exportFunction === "function" && window.wrappedJSObject) || window;
   const inPage = (value) => page === window ? value : cloneInto(value, window, { wrapReflectors: true });
   const pageFunction = (fn) => page === window ? fn : exportFunction(fn, window);
 

@@ -1,6 +1,6 @@
-﻿# Stickers con sonido (Adaptación para Firefox/Zen)
+﻿# Stickers con sonido para Firefox, Zen y Chrome
 
- Con esta extensión podés armar stickers con audio desde el navegador, revisar cómo queda y mandarlo desde WhatsApp Web. Este fork parte de la extensión de Shirtep para Chrome, Edge y Brave y la adapto para Firefox y Zen.
+ Con esta extensión podés armar stickers con audio desde el navegador, revisar cómo queda y mandarlo desde WhatsApp Web. Este fork parte de la extensión de Shirtep y usa un único código fuente para Firefox, Zen, Chrome y Edge.
 
 El proyecto es gratis y sin fines de lucro. La conversión se hace en tu navegador. El sticker se envía a WhatsApp cuando lo mandás desde el chat.
 
@@ -53,10 +53,23 @@ La carga dura hasta que cierres o reinicies el navegador. Si editás el código,
 
 Para reproducirlo, la otra persona necesita una versión de WhatsApp que admita stickers con sonido.
 
-## Versión original (Chrome/Edge/Brave)
+## Compilación para Chrome y Edge
 
-El código original está en [`extension-chrome/`](extension-chrome/). Si usás Chrome, Edge o Brave, abrí la página de extensiones del navegador, activá **Modo de desarrollador** y elegí **Cargar extensión sin empaquetar**. Seleccioná la carpeta `extension-chrome`, que contiene el manifiesto de esa versión.
+Desde la raíz del repositorio ejecutá:
 
+```sh
+npm ci
+npm run build:chrome
+```
+
+En Chrome o Edge con motor Chromium 148 o posterior, abrí `chrome://extensions` o `edge://extensions`. Activá **Modo de desarrollador**, elegí **Cargar extensión sin empaquetar** y seleccioná `dist/chrome/`. Después recargá WhatsApp Web.
+
+## Código fuente y manifiestos
+
+- `extension/` contiene los scripts, la interfaz y los recursos comunes de ambos navegadores.
+- `manifest.chrome.json` conserva como base el manifiesto de Shirtep, con service worker y scripts en el contexto de la página. El build agrega el puente del panel y la configuración de la codificación local.
+- `manifest.firefox.json` conserva la configuración de Gecko y el script de fondo. El panel corre en el contexto aislado.
+- `npm run build:chrome` genera `dist/chrome/` y `npm run build:firefox` genera `dist/firefox/`. Las dos carpetas incluyen sus codificadores de audio. Para generar ambas de una vez, ejecutá `npm run build`.
 
 ## Créditos
 

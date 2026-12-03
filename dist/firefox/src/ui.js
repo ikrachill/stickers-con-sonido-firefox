@@ -40,12 +40,12 @@
   .tabs button.on, .tabs button.on:hover:not(:disabled) { color: var(--accent); background: var(--accent-tint); }
   .tabdesc { margin: 0 2px 12px; }
   .form { animation: form-in .19s ease-out both; }
-  section { background: var(--card); border: 1px solid #2e2933; border-radius: 16px;
-    padding: 15px 16px; margin: 9px 0; box-shadow: 0 2px 8px #0002; }
-  section.off { border-color: #252229; opacity: .52; pointer-events: none; }
-  h3 { margin: 0 0 10px; font-size: 14px; font-weight: 720; display: flex; align-items: center; gap: 8px; }
-  h3 .n { display: inline-grid; place-items: center; flex: none; width: 23px; height: 23px;
-    border-radius: 8px; background: var(--accent-tint); color: var(--accent); font-size: 11px; }
+  section { background: rgba(255, 255, 255, .05); backdrop-filter: blur(10px); border-radius: 16px;
+    padding: 16px; margin: 12px 0; box-shadow: 0 5px 16px #0003; }
+  section.off { opacity: .52; pointer-events: none; }
+  h3 { margin: 0 0 10px; color: #fff; font-size: 14px; font-weight: 750; display: flex; align-items: center; gap: 9px; }
+  h3 .n { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px;
+    border-radius: 50%; background: #a77be6; color: #191023; font-size: 11px; font-weight: 800; }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 7px 0; }
   .grow { flex: 1; }
   button { font: inherit; cursor: pointer; border-radius: 12px; transition: background-color .18s, color .18s, border-color .18s; }
@@ -57,7 +57,22 @@
     font-size: 12px; font-weight: 600; }
   .sec:hover:not(:disabled), .close:hover:not(:disabled), .picker:hover:not(:disabled) { background: #423451; border-color: #765d93; }
   .picker { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); }
-  .picker-icon { font-size: 16px; line-height: 1; }
+  .picker-icon { display: inline-grid; place-items: center; width: 16px; height: 16px; font-size: 16px; line-height: 1; }
+  .picker.loaded .picker-icon { color: #10251b; background: #91dfae; border-radius: 50%; font-size: 11px; font-weight: 800; }
+  .picker-info.loaded { border-radius: 10px; padding: 5px 8px; color: #e2f8e9; background: #21372e; overflow-wrap: anywhere; }
+  .creating-btn { display: inline-flex; align-items: center; gap: 8px; }
+  .creating-btn[aria-busy=true] { opacity: 1; background: var(--accent-tint); color: var(--accent); }
+  .creating-btn.success { opacity: 1; background: #91dfae; color: #10251b; animation: pop .34s ease-out; }
+  .create-spinner { width: 14px; height: 14px; border: 2px solid #d0bcff44; border-top-color: currentColor;
+    border-radius: 50%; animation: spinner-turn .7s linear infinite; }
+  .create-spinner[hidden], .diag-error[hidden] { display: none; }
+  .diag-error { display: grid; gap: 6px; margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: #39272e; }
+  .diag-error strong { color: var(--err); }
+  .diag-error .muted { color: #e8cdd5; overflow-wrap: anywhere; }
+  .diag-error .row { margin: 0; }
+  .copy-feedback { color: var(--ok); font-size: 12px; }
+  @keyframes spinner-turn { to { transform: rotate(360deg); } }
+  @keyframes pop { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.06); } 72% { transform: scale(.98); } }
   .icon { width: 30px; padding: 5px 0; text-align: center; }
   .close { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; font-size: 21px; line-height: 1; }
   input[type=text], input[type=number], select { padding: 6px 8px; border-radius: 9px; border: 1px solid var(--line);
@@ -231,7 +246,7 @@
 
     // Estado compartido: solo puede haber una operación a la vez en todo el panel.
     const G = { busy: false, forms: [], refreshTabs: () => {} };
-    const setBusy = (b) => { G.busy = b; G.forms.forEach((f) => f.refresh()); G.refreshTabs(); };
+    const setBusy = (b) => { G.busy = b; resetPanelBtn.disabled = b; G.forms.forEach((f) => f.refresh()); G.refreshTabs(); };
     const run = async (name, fn) => {
       const ac = new AbortController();
       G.abort = ac;
@@ -564,6 +579,9 @@
         if (tState.url) URL.revokeObjectURL(tState.url);
         tState.url = null;
         media.removeAttribute("src");
+        media.load();
+        seeking = false;
+        pendingSeek = null;
         Object.assign(tState, { dur: 0, start: 0, end: 0, playhead: 0, peaks: null, cropMode: "off", crop: null });
         changed();
         layoutCrop();
@@ -590,17 +608,24 @@
     // Selector de archivo: botón + texto de estado.
     function makePicker(labelKey, accept, hintKey) {
       const input = h("input", { type: "file", accept, style: "display:none" });
-      const btn = h("button", { class: "picker", type: "button" },
-        h("span", { class: "picker-icon", textContent: "+", "aria-hidden": "true" }),
-        tr(h("span"), "textContent", labelKey));
-      const info = h("span", { class: "muted" });
+      const icon = h("span", { class: "picker-icon", textContent: "+", "aria-hidden": "true" });
+      const btn = h("button", { class: "picker", type: "button" }, icon, tr(h("span"), "textContent", labelKey));
+      const info = h("span", { class: "picker-info muted" });
       let renderInfo = () => T(hintKey);
+      function setDisplay(render, loaded = false) {
+        renderInfo = render;
+        info.textContent = renderInfo();
+        info.classList.toggle("loaded", loaded);
+        btn.classList.toggle("loaded", loaded);
+        icon.textContent = loaded ? "✓" : "+";
+      }
       onLang(() => { info.textContent = renderInfo(); });
       btn.addEventListener("click", () => input.click());
       return {
         el: h("div", { class: "row" }, btn, info, input), btn, info,
-        setInfo: (key, vars) => { renderInfo = () => T(key, vars); info.textContent = renderInfo(); },
-        setRaw: (fn) => { renderInfo = fn; info.textContent = renderInfo(); },
+        setInfo: (key, vars, loaded) => setDisplay(() => T(key, vars), loaded),
+        setRaw: (fn) => setDisplay(fn, true),
+        reset() { input.value = ""; setDisplay(() => T(hintKey)); },
         onPick: (fn) => input.addEventListener("change", () => {
           const f = input.files && input.files[0];
           input.value = "";
@@ -638,6 +663,12 @@
       trimmer.onChange(onChange);
       return {
         els: [picker.el, wrap], trimmer, picker,
+        reset() {
+          s.file = null;
+          picker.reset();
+          trimmer.clear();
+          wrap.style.display = "none";
+        },
         get ready() { return !!s.file && trimmer.loaded; },
         get params() { return s.file ? { file: s.file, start: trimmer.start, dur: trimmer.len } : null; },
         get key() { return s.file ? s.file.name + s.file.size + "|" + trimmer.key : ""; },
@@ -670,7 +701,7 @@
       const stillChk = h("input", { type: "checkbox", onchange: () => api.onUpdate() });
       const stereoChk = h("input", { type: "checkbox", onchange: () => api.onUpdate() });
       const m4aChk = h("input", { type: "checkbox", onchange: () => api.onUpdate() });
-      const m4aRow = h("label", { class: "chk" }, m4aChk, tr(h("span"), "textContent", "fmt.m4aLabel"));
+
       const advRows = [];
       if (sync) advRows.push(h("div", { class: "row" }, tr(h("span"), "textContent", "fmt.syncLabel"), syncNum,
         tr(h("span", { class: "muted" }), "textContent", "fmt.syncHint")));
@@ -770,7 +801,7 @@
         api.onUpdate();
       });
 
-      const body = [...extras, h("div", { class: "row" }, tr(h("span"), "textContent", "fmt.frame"), h("span", { class: "seg" }, segAjustar, segRecortar)), stereoRow, m4aRow];
+      const body = [...extras, h("div", { class: "row" }, tr(h("span"), "textContent", "fmt.frame"), h("span", { class: "seg" }, segAjustar, segRecortar)), stereoRow];
       if (grid) body.push(h("div", { class: "row" }, calcBtn, calcInfo), calcBar, staleLbl, gridHost, selLbl, fpsNote, legend);
       if (advanced) body.push(advanced);
 
@@ -793,6 +824,16 @@
         // ¿Se puede crear ya? Con tabla hace falta haber calculado y elegido una casilla.
         get ready() { return grid ? fresh() && !!f.sel : !!getParams(); },
         reset,
+        resetOptions() {
+          reset();
+          f.mode = "ajustar";
+          syncNum.value = 0;
+          stillChk.checked = stereoChk.checked = m4aChk.checked = false;
+          segAjustar.classList.add("on");
+          segRecortar.classList.remove("on");
+          if (advanced) advanced.open = false;
+          api.setProgress(0);
+        },
         fullKey,
         options: () => ({ syncMs: sync ? +syncNum.value || 0 : 0, still: still && stillChk.checked, stereo: !m4aChk.checked && stereoChk.checked, audioFormat: m4aChk.checked ? "m4a" : "ogg" }),
         // Devuelve el análisis y la combinación para crear. Sin tabla se analiza en el momento.
@@ -817,7 +858,12 @@
       loadMeta();
       packInput.addEventListener("change", saveMeta);
       authorInput.addEventListener("change", saveMeta);
-      const createBtn = h("button", { class: "act" });
+      const createLabel = h("span");
+      const spinner = h("span", { class: "create-spinner", hidden: true, "aria-hidden": "true" });
+      const createBtn = h("button", { class: "act creating-btn", type: "button" }, spinner, createLabel);
+      let creating = false;
+      let success = false;
+      let successTimer;
       const cancelBtn = tr(h("button", { class: "sec", style: "display:none" }), "textContent", "create.cancel");
       const barIn = h("div");
       const status = h("div", { class: "status" });
@@ -855,10 +901,23 @@
         if (frac != null) barIn.style.width = Math.round(frac * 100) + "%";
       };
       const revoke = () => { c.urls.forEach((u) => URL.revokeObjectURL(u)); c.urls = []; };
-      const clear = () => { c.result = null; c.key = null; result.style.display = "none"; revoke(); setStatus("", 0); };
+      const clear = () => {
+        clearTimeout(successTimer);
+        success = false;
+        c.result = null;
+        c.key = null;
+        result.style.display = "none";
+        resAudio.pause();
+        resAudio.removeAttribute("src");
+        resAudio.load();
+        resImg.removeAttribute("src");
+        revoke();
+        setStatus("", 0);
+      };
 
       createBtn.addEventListener("click", async () => {
-        if (!fmt.ready) return;
+        if (G.busy || !fmt.ready) return;
+        creating = true;
         result.style.display = "none";
         try {
           const k = fmt.fullKey();
@@ -883,12 +942,14 @@
           updateResInfo();
           result.style.display = "";
           setStatus(T("create.ready"), 1, false, "create.ready");
+          success = true;
+          successTimer = setTimeout(() => { success = false; api.refresh(); }, 1400);
         } catch (e) {
           setStatus(e.name === "AbortError" ? T("fmt.cancelled") : T("fmt.error", { msg: e.message }), 0, e.name !== "AbortError", e.name === "AbortError" ? "fmt.cancelled" : null);
+        } finally {
+          creating = false;
+          api.onUpdate();
         }
-        // run() desbloquea el panel antes de que el resultado quede guardado: se refresca otra vez aquí
-        // (sin esto, el botón Enviar quedaba gris hasta cambiar de pestaña).
-        api.onUpdate();
       });
       cancelBtn.addEventListener("click", () => { if (G.abort) G.abort.abort(); });
 
@@ -946,11 +1007,22 @@
         onSent: () => {},
         onUpdate: () => {},
         setStatus, clear, loadMeta,
+        reset() {
+          clear();
+          packInput.value = authorInput.value = "";
+          destSel.selectedIndex = 0;
+          saveMeta();
+        },
         get hasResult() { return !!c.result; },
         refresh() {
           const stale = !!c.result && c.key !== fmt.fullKey();
           const done = !!c.result && !stale;
-          createBtn.textContent = done ? T("create.btnDone") : c.result ? T("create.btnChanged") : T("create.btn");
+          spinner.hidden = !creating;
+          createBtn.setAttribute("aria-busy", String(creating));
+          createBtn.classList.toggle("success", success && done && !creating);
+          const label = creating ? "create.creating" : done && success ? "create.success"
+            : done ? "create.btnDone" : c.result ? "create.btnChanged" : "create.btn";
+          createLabel.textContent = T(label);
           createBtn.disabled = G.busy || !fmt.ready || done;
           staleNote.style.display = stale ? "" : "none";
           resultBox.style.opacity = stale ? ".45" : "";
@@ -968,7 +1040,7 @@
     }
 
     // Arma un formulario completo a partir de sus secciones de origen.
-    function makeForm({ id, titleKey, descKey, sources, fmt, getBase, onShow, stop }) {
+    function makeForm({ id, titleKey, descKey, sources, fmt, getBase, onShow, stop, resetSources }) {
       const create = makeCreate({ fmt, getBase });
       let n = 0;
       const secs = sources.map((s) => section(++n, s.titleKey, ...s.body));
@@ -977,6 +1049,13 @@
       const el = h("div", { class: "form", style: "display:none" }, tr(h("div", { class: "muted tabdesc" }), "textContent", descKey), ...secs, secFmt, secCreate);
       const form = {
         id, titleKey, el, create, stop,
+        reset() {
+          resetSources();
+          fmt.resetOptions();
+          create.reset();
+          el.querySelectorAll("details[open]").forEach(details => { details.open = false; });
+          form.refresh();
+        },
         refresh() {
           sources.forEach((s, i) => secs[i].classList.toggle("off", G.busy || (s.enabled ? !s.enabled() : false)));
           secFmt.classList.toggle("off", !sources.every((s) => s.ready()));
@@ -1035,6 +1114,7 @@
           { titleKey: "sec.trim", body: [trimmer.el], ready: () => trimmer.loaded, enabled: () => trimmer.loaded },
         ],
         fmt, getBase: () => baseName(s.file), stop: () => trimmer.stop(),
+        resetSources() { s.file = null; picker.reset(); trimmer.clear(); },
       });
       return form;
     }
@@ -1080,6 +1160,14 @@
           { titleKey: "sec.audio", body: audio.els, ready: () => audio.ready },
         ],
         fmt, getBase: () => baseName(s.file), stop: () => audio.trimmer.stop(),
+        resetSources() {
+          if (s.url) URL.revokeObjectURL(s.url);
+          s.file = s.url = null;
+          thumb.removeAttribute("src");
+          thumb.style.display = animNote.style.display = "none";
+          picker.reset();
+          audio.reset();
+        },
       });
       return form;
     }
@@ -1158,7 +1246,7 @@
               s.url = URL.createObjectURL(f);
               gifImg.src = s.url; gifImg.style.display = ""; vWrap.style.display = "none";
               vTrim.clear();
-              picker.setInfo("pick.gifInfo", { name: f.name, dur: fmtT(g.duration), frames: g.frames, w: g.width, h: g.height });
+              picker.setInfo("pick.gifInfo", { name: f.name, dur: fmtT(g.duration), frames: g.frames, w: g.width, h: g.height }, true);
               log("info", "ui:gif-elegido", { nombre: f.name, tipo: f.type, bytes: f.size, cuadros: g.frames, duracion: g.duration, ancho: g.width, alto: g.height });
             } else {
               const meta = await WAAS.probeVideo(f);
@@ -1189,6 +1277,18 @@
         ],
         fmt, getBase: () => baseName(s.file),
         stop: () => { vTrim.stop(); audio.trimmer.stop(); },
+        resetSources() {
+          if (s.url) URL.revokeObjectURL(s.url);
+          Object.assign(s, { file: null, kind: null, gif: null, url: null });
+          gifImg.removeAttribute("src");
+          gifImg.style.display = vWrap.style.display = "none";
+          fitSel.value = "independiente";
+          store.set(FIT_KEY, fitSel.value);
+          picker.reset();
+          vTrim.clear();
+          audio.reset();
+          updateSummary();
+        },
       });
       return form;
     }
@@ -1214,12 +1314,46 @@
     });
 
     const logBox = h("div", { class: "logbox" });
+    const diagMessage = h("span", { class: "muted" });
+    const copyFeedback = h("span", { class: "copy-feedback", role: "status" });
+    let latestError;
+    let copiedTimer;
+
+    async function copyDiagnostic() {
+      if (!latestError) return;
+      const text = JSON.stringify({ version: WAAS.VERSION, error: latestError }, null, 2);
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        // Algunos navegadores rechazan Clipboard API en scripts de contenido.
+        const field = h("textarea", { value: text, style: "position:fixed;left:-9999px;top:0" });
+        panel.append(field);
+        try {
+          field.select();
+          if (!document.execCommand("copy")) throw new Error("No se pudo copiar");
+        } catch {
+          copyFeedback.textContent = T("tools.copyFailed");
+          return;
+        } finally {
+          field.remove();
+          copyBtn.focus();
+        }
+      }
+      copyFeedback.textContent = T("tools.copied");
+      clearTimeout(copiedTimer);
+      copiedTimer = setTimeout(() => { copyFeedback.textContent = ""; }, 2000);
+    }
+
+    const copyBtn = tr(h("button", { class: "sec", type: "button", onclick: copyDiagnostic }), "textContent", "tools.copyDiagnostic");
+    const diagError = h("div", { class: "diag-error", hidden: true },
+      tr(h("strong"), "textContent", "tools.errorTitle"), diagMessage,
+      h("div", { class: "row" }, copyBtn, copyFeedback));
     const tools = h("details", null, tr(h("summary"), "textContent", "tools.summary"),
       h("div", { class: "row" },
         tr(h("button", { class: "sec", onclick: () => WAAS.wa.diagnose().catch((e) => log("error", "diagnostico:error", e)) }), "textContent", "tools.diagnose"),
         tr(h("button", { class: "sec", onclick: () => saveLog().catch((e) => log("error", "registro:error", e)) }), "textContent", "tools.saveLog"),
         tr(h("button", { class: "sec", onclick: () => WAAS.bridge.openLog().catch((e) => log("error", "registro:abrir", e)) }), "textContent", "tools.openLog")),
-      logBox);
+      diagError, logBox);
 
     const langBtns = (WAAS.LANGS || ["es"]).map((code) => h("button", { textContent: code.toUpperCase(), onclick: () => WAAS.setLang && WAAS.setLang(code) }));
     const langSeg = h("span", { class: "seg" }, langBtns);
@@ -1230,6 +1364,14 @@
     if (WAAS.onLangChange) WAAS.onLangChange(() => langUpdaters.forEach((fn) => fn()));
 
     const closeBtn = tr(h("button", { class: "close", textContent: "×" }), "title", "app.close");
+    const resetPanelBtn = tr(h("button", { class: "close", type: "button", textContent: "↻" }), "title", "app.reset");
+    onLang(() => resetPanelBtn.setAttribute("aria-label", T("app.reset")));
+    resetPanelBtn.addEventListener("click", () => {
+      if (G.busy) return;
+      store.set("waas-compensacion-ms", 0);
+      G.forms.forEach(form => form.reset());
+      panel.scrollTop = 0;
+    });
     const title = h("h2", { id: "waas-panel-title" });
     onLang(() => {
       const label = T("app.title");
@@ -1248,7 +1390,7 @@
       h("header", null, h("div", null, title, tr(h("div", { class: "muted" }), "textContent", "app.subtitle", () => ({ version: WAAS.VERSION }))),
         h("div", { class: "hdr-r" },
           langSeg,
-          closeBtn)),
+          resetPanelBtn, closeBtn)),
       h("nav", { class: "tabs" }, tabBtns),
       G.forms.map((f) => f.el), tools,
       h("footer", null, h("span", null, "Para Lumiyuh")));
@@ -1257,6 +1399,13 @@
     root.append(overlay);
 
     const showEntry = (e) => {
+      if (e.level === "error") {
+        latestError = e;
+        diagError.hidden = false;
+        const description = e.data?.error?.message ?? e.data?.message;
+        diagMessage.textContent = typeof description === "string" ? description : e.event;
+        copyFeedback.textContent = "";
+      }
       logBox.append(h("div", { class: e.level === "error" ? "e" : e.level === "warn" ? "w" : "" },
         e.ts.slice(11, 19) + " " + e.event + (e.data != null ? " " + JSON.stringify(e.data).slice(0, 260) : "")));
       while (logBox.childNodes.length > 200) logBox.firstChild.remove();

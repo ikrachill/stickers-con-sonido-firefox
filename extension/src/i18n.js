@@ -14,6 +14,13 @@
       "app.kofi": "☕ Apoyar",
       "app.kofiTitle": "La extensión es gratis. Si te sirve, puedes apoyar el proyecto en Ko-fi.",
       "app.close": "Cerrar",
+      "app.reset": "Reiniciar",
+      "create.creating": "Creando...",
+      "create.success": "¡Listo!",
+      "tools.errorTitle": "Algo salió mal",
+      "tools.copyDiagnostic": "Copiar diagnóstico al portapapeles",
+      "tools.copied": "¡Copiado!",
+      "tools.copyFailed": "No se pudo copiar el diagnóstico.",
       "app.langTitle": "Cambiar idioma",
 
       // Pestañas
@@ -49,7 +56,7 @@
       "trim.nextFrame": "Un cuadro después",
       "trim.cursor": "cursor {time}",
       "trim.duration": "duración {time}",
-      "trim.hintVideo": "Arrastra las asas verdes: el video muestra el cuadro donde quedan. Haz clic o arrastra en la barra para mover el cursor.",
+      "trim.hintVideo": "Arrastrá las asas para mover el cursor",
       "trim.hintAudio": "Elige de dónde a dónde suena. Arrastra las asas o escribe los segundos.",
       "trim.hintMixVideo": "Elige el tramo de la animación. El sonido de este video no se usa.",
 
@@ -237,6 +244,13 @@
       "app.kofi": "☕ Support",
       "app.kofiTitle": "This extension is free. If you find it useful, you can support the project on Ko-fi.",
       "app.close": "Close",
+      "app.reset": "Reset",
+      "create.creating": "Creating...",
+      "create.success": "Ready!",
+      "tools.errorTitle": "Something went wrong",
+      "tools.copyDiagnostic": "Copy diagnostics to clipboard",
+      "tools.copied": "Copied!",
+      "tools.copyFailed": "Couldn't copy the diagnostics.",
       "app.langTitle": "Change language",
 
       // Tabs
@@ -272,7 +286,7 @@
       "trim.nextFrame": "One frame forward",
       "trim.cursor": "cursor {time}",
       "trim.duration": "duration {time}",
-      "trim.hintVideo": "Drag the green handles: the video shows the frame at each handle. Click or drag on the bar to move the playhead.",
+      "trim.hintVideo": "Drag the handles to move the playhead",
       "trim.hintAudio": "Choose where the audio starts and ends. Drag the handles or enter seconds.",
       "trim.hintMixVideo": "Choose the animation clip. This video's original sound is not used.",
 
@@ -458,6 +472,13 @@
       "app.kofi": "☕ Apoiar",
       "app.kofiTitle": "A extensão é gratuita. Se ela for útil para você, dá para apoiar o projeto no Ko-fi.",
       "app.close": "Fechar",
+      "app.reset": "Reiniciar",
+      "create.creating": "Criando...",
+      "create.success": "Pronto!",
+      "tools.errorTitle": "Algo deu errado",
+      "tools.copyDiagnostic": "Copiar diagnóstico para a área de transferência",
+      "tools.copied": "Copiado!",
+      "tools.copyFailed": "Não foi possível copiar o diagnóstico.",
       "app.langTitle": "Mudar idioma",
       "tab.video": "Vídeo",
       "tab.video.desc": "Um vídeo com o próprio som: você recorta o trecho, e a imagem e o áudio vão juntos.",
@@ -487,7 +508,7 @@
       "trim.nextFrame": "Um quadro depois",
       "trim.cursor": "cursor {time}",
       "trim.duration": "duração {time}",
-      "trim.hintVideo": "Arraste as alças verdes: o vídeo mostra o quadro onde elas ficam. Clique ou arraste na barra para mover o cursor.",
+      "trim.hintVideo": "Arraste as alças para mover o cursor",
       "trim.hintAudio": "Escolha de onde até onde o som toca. Arraste as alças ou digite os segundos.",
       "trim.hintMixVideo": "Escolha o trecho da animação. O som deste vídeo não é usado.",
       "crop.label": "Recorte",
@@ -679,6 +700,8 @@
       try { localStorage.setItem(LANG_KEY, JSON.stringify(lang)); } catch (e) { /* ignore */ }
       if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
         chrome.storage.local.set({ lang }).catch(() => {});
+      } else {
+        WAAS.bridge?.setLanguage?.(lang);
       }
     }
     for (const fn of listeners) {
@@ -697,6 +720,9 @@
       if (area === "local" && changes.lang) syncLang(changes.lang.newValue);
     });
     chrome.storage.local.get("lang").then(({ lang }) => syncLang(lang)).catch(() => {});
+  } else {
+    WAAS.syncLang = syncLang;
+    WAAS.bridge?.getLanguage?.();
   }
 
   WAAS.t = (key, vars) => {

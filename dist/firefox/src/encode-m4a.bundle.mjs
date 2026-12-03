@@ -13879,7 +13879,7 @@ if (globalThis[AAC_ENCODER_LOADED_SYMBOL]) {
 }
 globalThis[AAC_ENCODER_LOADED_SYMBOL] = true;
 
-// extension-firefox/encode-m4a.js
+// extension/encode-m4a.js
 var SAMPLE_RATE = 48e3;
 var MAX_BYTES = 1e6;
 var registered2 = false;

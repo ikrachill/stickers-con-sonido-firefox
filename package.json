@@ -5,7 +5,9 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build:firefox": "node build-firefox.cjs"
+    "build:firefox": "node build-extension.cjs firefox",
+    "build:chrome": "node build-extension.cjs chrome",
+    "build": "npm run build:chrome && npm run build:firefox"
   },
   "repository": {
     "type": "git",

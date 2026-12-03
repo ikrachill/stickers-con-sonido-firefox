@@ -3672,9 +3672,9 @@ Z\x8B\0mm\0\xCF~6\0	\xCB'\0FO\xB7\0\x9Ef?\0-\xEA_\0\xBA'u\0\xE5\xEB\xC7\0={\xF1
     }
   });
 
-  // extension-firefox/src/convert.js
+  // extension/src/convert.js
   var require_convert = __commonJS({
-    "extension-firefox/src/convert.js"() {
+    "extension/src/convert.js"() {
       (() => {
         const WAAS = window.WAAS = window.WAAS || {};
         const log = (lvl, ev, data) => WAAS.log ? WAAS.log(lvl, ev, data) : console.log(ev, data);
@@ -4290,7 +4290,7 @@ Z\x8B\0mm\0\xCF~6\0	\xCB'\0FO\xB7\0\x9Ef?\0-\xEA_\0\xBA'u\0\xE5\xEB\xC7\0={\xF1
           if (peak < 5e-4) log("warn", "audio:silencio", "El tramo elegido parece no tener sonido");
           return chans;
         }
-        async function encodeOpus(chans, bitrate = 32e3) {
+        async function encodeOpus(chans, bitrate = 32e3, wasmOnly = false) {
           const nch = chans.length;
           const base = { codec: "opus", sampleRate: SAMPLE_RATE, numberOfChannels: nch, bitrate };
           async function encodeWithWebCodecs() {
@@ -4354,13 +4354,14 @@ Z\x8B\0mm\0\xCF~6\0	\xCB'\0FO\xB7\0\x9Ef?\0-\xEA_\0\xBA'u\0\xE5\xEB\xC7\0={\xF1
             }
             return { packets: packets2, preSkip: preSkip2, config };
           }
-          if (typeof AudioEncoder !== "undefined") {
+          if (!wasmOnly && typeof AudioEncoder !== "undefined") {
             try {
               return await encodeWithWebCodecs();
             } catch (error) {
               log("warn", "audio:webcodecs", String(error));
             }
           }
+          if (WAAS.bridge?.encodeOpus) return WAAS.bridge.encodeOpus(chans, bitrate);
           const { createEncoder: createEncoder2, Application: Application2, Signal: Signal2 } = await Promise.resolve().then(() => (init_dist(), dist_exports));
           const encoder = await createEncoder2({
             sampleRate: SAMPLE_RATE,
@@ -4710,7 +4711,7 @@ Z\x8B\0mm\0\xCF~6\0	\xCB'\0FO\xB7\0\x9Ef?\0-\xEA_\0\xBA'u\0\xE5\xEB\xC7\0={\xF1
           let audioBytes;
           const audioMime = audioFormat === "m4a" ? "audio/mp4" : "audio/ogg; codecs=opus";
           if (audioFormat === "m4a") {
-            const encoded = await chrome.runtime.sendMessage({ waas: "encodeM4a", pcm: pcm[0], bitrate });
+            const encoded = await WAAS.bridge.encodeM4a(pcm[0], bitrate);
             checkAbort(signal);
             audioBytes = new Uint8Array(encoded);
             if (audioBytes.length > MAX_AUDIO_BYTES) throw new Error(T("conv.audioTooBig", { kb: Math.round(audioBytes.length / 1e3) }));
@@ -4804,6 +4805,7 @@ Z\x8B\0mm\0\xCF~6\0	\xCB'\0FO\xB7\0\x9Ef?\0-\xEA_\0\xBA'u\0\xE5\xEB\xC7\0={\xF1
           }
           return out;
         }
+        WAAS.encodeOpus = encodeOpus;
         WAAS.convert = convert;
         WAAS.probeVideo = probeVideo;
         WAAS.probeAudio = probeAudio;

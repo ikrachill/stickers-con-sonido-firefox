@@ -57,15 +57,49 @@ chrome.tabs.onUpdated.addListener((tabId, change) => {
   if (change.status === "complete" && pendingOpen.has(tabId)) return openWhenReady(tabId);
 });
 
-chrome.runtime.onMessage.addListener((msg, sender) => {
-  if (msg?.waas === "encodeM4a" && sender.frameId === 0) {
-    const moduleUrl = chrome.runtime.getURL("src/encode-m4a.bundle.mjs");
-    return import(moduleUrl).catch((error) => {
-      throw new Error("AAC: ejecuta npm run build:firefox y carga dist/firefox/manifest.json.", { cause: error });
-    }).then(({ encodeM4a }) => encodeM4a(msg.pcm, msg.bitrate));
+let creatingOffscreen;
+async function ensureOffscreen() {
+  const url = chrome.runtime.getURL("offscreen.html");
+  creatingOffscreen ??= (async () => {
+    const contexts = await chrome.runtime.getContexts({ contextTypes: ["OFFSCREEN_DOCUMENT"], documentUrls: [url] });
+    if (!contexts.length) {
+      await chrome.offscreen.createDocument({
+        url: "offscreen.html", reasons: ["WORKERS"], justification: "Codificar audio localmente en WASM",
+      });
+    }
+  })().finally(() => { creatingOffscreen = undefined; });
+  await creatingOffscreen;
+}
+
+async function encodeAudio(message) {
+  const { waas, pcm, chans, bitrate } = message;
+  const validPcm = (data) => data instanceof Float32Array && data.length > 0 && data.length <= 32_000_000;
+  if (!Number.isInteger(bitrate) || bitrate < 8000 || bitrate > 64000 ||
+      (waas === "encodeM4a" ? !validPcm(pcm) :
+        !Array.isArray(chans) || ![1, 2].includes(chans.length) || !chans.every(channel => validPcm(channel) && channel.length === chans[0].length))) {
+    throw new Error("Datos de audio inválidos");
   }
-  if (msg?.waas === "openLog") return chrome.runtime.openOptionsPage();
-  if (msg?.waas === "panelMounted" && sender.frameId === 0 && pendingOpen.has(sender.tab?.id)) {
-    return openWhenReady(sender.tab.id);
+  if (chrome.offscreen) {
+    await ensureOffscreen();
+    return chrome.runtime.sendMessage({ target: "codec", waas, pcm, chans, bitrate });
+  }
+  const moduleUrl = chrome.runtime.getURL("src/encode-m4a.bundle.mjs");
+  const { encodeM4a } = await import(moduleUrl);
+  return { value: await encodeM4a(pcm, bitrate) };
+}
+
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg?.target === "codec") return;
+  if (msg?.waas === "openLog") {
+    chrome.runtime.openOptionsPage().catch(console.warn);
+    return;
+  }
+  if (sender.frameId !== 0) return;
+  if (msg?.waas === "encodeM4a" || (msg?.waas === "encodeOpus" && chrome.offscreen)) {
+    encodeAudio(msg).then(reply, error => reply({ error: String(error.message || error) }));
+    return true;
+  }
+  if (msg?.waas === "panelMounted" && pendingOpen.has(sender.tab?.id)) {
+    openWhenReady(sender.tab.id).catch(console.warn);
   }
 });
