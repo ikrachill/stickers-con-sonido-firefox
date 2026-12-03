@@ -19,12 +19,32 @@
   .panel { --bg:#121212; --fg:#f5f1fa; --muted:#aaa3b2; --card:#1e1e1e; --line:#39333f;
     --accent:#d0bcff; --accent-fg:#231434; --accent-tint:#392c4e; --surface:#28242e;
     --ok:#8cd9b2; --ok-bg:#253f36; --warn:#f2c37f; --warn-bg:#473727; --no:#aaa3b2; --err:#ffa5ae;
-    color-scheme: dark; width: min(696px, 100%); max-height: 94vh; max-height: 94dvh; overflow: auto;
-    scrollbar-color: #51445f var(--bg); scrollbar-width: thin; background: var(--bg); color: var(--fg);
-    border: 1px solid var(--line); border-radius: 16px; padding: 24px;
+    color-scheme: dark; width: min(696px, 100%); max-height: 94vh; max-height: 94dvh; display: flex; flex-direction: column; overflow: hidden;
+    background: var(--bg); color: var(--fg);
+    border: 1px solid var(--line); border-radius: 16px;
     box-shadow: 0 20px 68px #0009, 0 3px 12px #0005;
     font: 400 14px/1.45 "WAAS Inter", Inter, system-ui, sans-serif; }
-  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 20px; }
+  .panel-scroll { min-height: 0; overflow: auto; padding: 16px 18px 13px;
+    scrollbar-color: #51445f var(--bg); scrollbar-width: thin; }
+  .panel-bottom { flex: none; background: #17131c; }
+  .workflow-footer { margin: 0; padding: 8px 18px; min-height: 49px;
+    border-top: 1px solid var(--line); background: #201a29; display: flex; align-items: center;
+    justify-content: space-between; gap: 8px; }
+  .workflow-footer[hidden] { display: none; }
+  .workflow-actions { display: flex; align-items: center; gap: 5px; margin-inline-start: auto; }
+  .workflow-cancel[hidden] { display: none; }
+  .step-pencil { color: var(--accent); font-size: 14px; line-height: 1; }
+  .workflow-summary { color: var(--accent); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .source-picker { border: 1px solid transparent; border-radius: 12px; min-width: 0; }
+  .source-picker.dragover { border-color: var(--accent); box-shadow: 0 0 0 2px #bb86fc44; }
+  .drop-zone { display: grid; place-content: center; justify-items: center; gap: 8px; min-height: 108px;
+    width: 100%; padding: 13px; border: 1px dashed #78618e; background: #18141f; color: var(--accent);
+    font-size: 12px; font-weight: 650; }
+  .drop-zone:hover:not(:disabled), .source-picker.dragover .drop-zone { border-color: var(--accent); background: #2c2139; }
+  .source-picker.dragover .drop-zone { border-style: solid; }
+  .drop-zone[hidden], section[hidden] { display: none; }
+  .drop-icon { width: 32px; height: 32px; }
+  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
   h2 { margin: 0 0 3px; font-size: clamp(22px, 4vw, 32px); line-height: 1.14; letter-spacing: -.045em; font-weight: 800; }
   h2 .word { display: inline-block; white-space: nowrap; }
   h2 .word:last-child { color: var(--accent); }
@@ -38,17 +58,23 @@
     min-height: 36px; padding: 6px 9px; font-size: 12px; font-weight: 650; line-height: 1.25; }
   .tabs button:hover:not(:disabled) { background: var(--surface); color: var(--fg); }
   .tabs button.on, .tabs button.on:hover:not(:disabled) { color: var(--accent); background: var(--accent-tint); }
-  .tabdesc { margin: 0 2px 12px; }
-  .form { animation: form-in .19s ease-out both; }
-  section { background: rgba(255, 255, 255, .05); backdrop-filter: blur(10px); border-radius: 16px;
-    padding: 16px; margin: 12px 0; box-shadow: 0 5px 16px #0003; }
+  .tabdesc { margin: 0 2px; }
+  .form { display: grid; gap: 12px; animation: form-in .19s ease-out both; }
+  section { min-width: 0; }
   section.off { opacity: .52; pointer-events: none; }
-  h3 { margin: 0 0 10px; color: #fff; font-size: 14px; font-weight: 750; display: flex; align-items: center; gap: 9px; }
-  h3 .n { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px;
+  .step-body { min-width: 0; background: #ffffff0e; backdrop-filter: blur(10px);
+    border-radius: 14px; padding: 8px 11px; box-shadow: 0 3px 12px #0002; }
+  h3 { margin: 0 0 5px; color: #fff; font-size: 16px; font-weight: 770; display: flex; align-items: center; gap: 8px; }
+  h3 .n { display: inline-grid; place-items: center; flex: none; width: 21px; height: 21px;
     border-radius: 50%; background: #a77be6; color: #191023; font-size: 11px; font-weight: 800; }
-  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 7px 0; }
+  .row[hidden] { display: none; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
   .grow { flex: 1; }
   button { font: inherit; cursor: pointer; border-radius: 12px; transition: background-color .18s, color .18s, border-color .18s; }
+  button[data-icon]::before { content: attr(data-icon) / ""; display: inline-block;
+    font-family: system-ui, sans-serif; font-weight: 700; line-height: 1; margin-inline-end: .4em; }
+  .creating-btn[data-icon]::before { position: relative; z-index: 1; margin: 0; }
+  .creating-btn[aria-busy=true]::before { display: none; }
   button:disabled { opacity: .5; cursor: default; }
   button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .act { padding: 8px 15px; border: 1px solid transparent; background: var(--accent); color: var(--accent-fg); font-weight: 700; }
@@ -60,18 +86,23 @@
   .picker-icon { display: inline-grid; place-items: center; width: 16px; height: 16px; font-size: 16px; line-height: 1; }
   .picker.loaded .picker-icon { color: #10251b; background: #91dfae; border-radius: 50%; font-size: 11px; font-weight: 800; }
   .picker-info.loaded { border-radius: 10px; padding: 5px 8px; color: #e2f8e9; background: #21372e; overflow-wrap: anywhere; }
-  .creating-btn { display: inline-flex; align-items: center; gap: 8px; }
-  .creating-btn[aria-busy=true] { opacity: 1; background: var(--accent-tint); color: var(--accent); }
-  .creating-btn.success { opacity: 1; background: #91dfae; color: #10251b; animation: pop .34s ease-out; }
-  .create-spinner { width: 14px; height: 14px; border: 2px solid #d0bcff44; border-top-color: currentColor;
-    border-radius: 50%; animation: spinner-turn .7s linear infinite; }
-  .create-spinner[hidden], .diag-error[hidden] { display: none; }
+  .creating-btn { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; }
+  .creating-btn > .create-button-label { position: relative; z-index: 1; }
+  .creating-btn[aria-busy=true] { opacity: 1; background: #392b53; color: #fff; }
+  .create-fill { position: absolute; inset: 0 auto 0 0; width: var(--create-progress, 0%); pointer-events: none;
+    background: linear-gradient(90deg, #7135b0, #9252d5); transition: width .18s linear; }
+  .creating-btn[aria-busy=false] .create-fill { display: none; }
+  .creating-btn.success { opacity: 1; background: #91dfae; color: #10251b; }
+  .creating-btn.update { background: #f5cf72; color: #30230e; }
+  .creating-btn.update:hover:not(:disabled) { background: #ffdf91; }
+  .creating-btn.celebrating { animation: pop .34s ease-out; }
+  .creating-btn.success:not(.celebrating) { flex-direction: row-reverse; }
+  .diag-error[hidden] { display: none; }
   .diag-error { display: grid; gap: 6px; margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: #39272e; }
   .diag-error strong { color: var(--err); }
   .diag-error .muted { color: #e8cdd5; overflow-wrap: anywhere; }
   .diag-error .row { margin: 0; }
   .copy-feedback { color: var(--ok); font-size: 12px; }
-  @keyframes spinner-turn { to { transform: rotate(360deg); } }
   @keyframes pop { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.06); } 72% { transform: scale(.98); } }
   .icon { width: 30px; padding: 5px 0; text-align: center; }
   .close { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; font-size: 21px; line-height: 1; }
@@ -83,7 +114,7 @@
   input[type=checkbox] { accent-color: var(--accent); }
   .meta { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 7px 10px; align-items: center; margin: 5px 0 10px; }
   label.chk { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
-  video { display: block; width: 100%; max-height: 260px; object-fit: contain; background: #0c0b0e; }
+  video { display: block; width: 100%; max-height: 205px; object-fit: contain; background: #0c0b0e; }
   .vstage { position: relative; background: #0c0b0e; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
   .stage-play { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); display: grid; place-items: center;
     width: 49px; height: 49px; border: 1px solid #e4d6ff7a; border-radius: 50%; color: #faf6ff; background: #302544e8;
@@ -112,25 +143,39 @@
   .track .ph { position: absolute; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; background: var(--fg);
     border-radius: 3px; pointer-events: none; }
   .times { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin: 0 9px; }
-  .trim { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 6px 8px; align-items: center; }
+  .timeline-shell { background: #141217; border-radius: 12px; margin-top: 5px; padding: 5px 7px 6px; }
+  .timeline-tools { display: flex; align-items: center; gap: 4px; margin: 2px 0 4px; }
+  .timeline-tools .transport { width: 27px; height: 25px; padding: 0; }
+  .timeline-tools .cursor-readout { margin-inline-start: auto; text-align: right; font-variant-numeric: tabular-nums; }
+  .trim { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .time-field { display: flex; align-items: center; gap: 3px; flex: none;
+    padding: 2px 4px; border-radius: 8px; background: #242029; }
+  .time-field > span { font-size: 11px; color: var(--muted); }
+  .time-field input[type=number] { width: 59px; padding: 2px 3px; font-size: 12px; font-variant-numeric: tabular-nums; appearance: textfield; }
+  .time-field input::-webkit-inner-spin-button { appearance: none; }
+  .time-field button { width: 19px; height: 22px; padding: 0; border-radius: 5px; }
+  .trim-duration { color: var(--muted); font-size: 11px; padding: 2px 5px; font-variant-numeric: tabular-nums; }
+  .trimmer-hint { margin: 4px 0 0; }
   .seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 12px;
     background: var(--bg); }
   .seg button { border: none; border-radius: 9px; padding: 4px 8px; background: var(--bg); color: var(--muted); font-size: 11.5px; }
   .seg button:hover:not(:disabled) { color: var(--fg); background: var(--surface); }
   .seg button.on, .seg button.on:hover:not(:disabled) { background: var(--accent-tint); color: var(--accent); }
   .summary { background: var(--bg); border-radius: 10px; padding: 8px 10px; margin: 6px 0; font-size: 13px; }
-  .grid-host { overflow-x: auto; }
-  table.grid { border-collapse: separate; border-spacing: 3px; margin: 6px 0; font-size: 11.5px; }
-  table.grid th { color: var(--muted); font-weight: 600; padding: 2px 4px; text-align: center; }
-  table.grid th.side { text-align: right; }
-  table.grid td button { width: 52px; padding: 5px 0; border-radius: 8px; border: 1px solid transparent; font-size: 11.5px;
-    background: var(--surface); color: var(--no); }
-  table.grid td button.ok { background: var(--ok-bg); color: var(--fg); }
-  table.grid td button.baja { background: var(--warn-bg); color: var(--fg); }
-  table.grid td button.no, table.grid td button.fuera { cursor: default; opacity: .6; }
-  table.grid td button.sel { border-color: var(--accent); font-weight: 700; }
-  .legend { display: flex; gap: 11px; flex-wrap: wrap; color: var(--muted); font-size: 11px; }
-  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+  .quality-list { display: grid; gap: 5px; max-height: 214px; overflow-y: auto; padding: 2px 5px 2px 2px;
+    scrollbar-color: #59496a transparent; }
+  .quality-list:empty { display: none; }
+  .quality-option { display: grid; grid-template-columns: 19px minmax(0, 1fr) auto 17px; gap: 8px; align-items: center;
+    text-align: left; padding: 6px 9px; min-height: 37px; width: 100%; background: #222027;
+    color: var(--fg); border: 1px solid transparent; border-radius: 10px; font-size: 12px; }
+  .quality-option:hover:not(:disabled) { background: #31283e; }
+  .quality-option.recommended { border-color: #bb86fc; }
+  .quality-option[aria-pressed=true] { background: var(--accent-tint); }
+  .quality-option:focus-visible { outline-offset: -2px; }
+  .quality-symbol, .quality-check { color: var(--accent); text-align: center; }
+  .quality-size { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .quality-option.baja .quality-size { color: var(--warn); }
+  .quality-description { display: block; color: var(--muted); font-size: 10px; }
   .stale { color: var(--warn); font-size: 12px; font-weight: 600; }
   .bar { height: 5px; background: var(--line); border-radius: 999px; overflow: hidden; margin-top: 8px; }
   .bar > div { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #9065ca, #e3d4ff);
@@ -144,7 +189,7 @@
     padding: 6px 8px; border-radius: 9px; white-space: pre-wrap; margin-top: 6px; }
   .logbox .e { color: var(--err); }
   .logbox .w { color: var(--warn); }
-  footer { text-align: center; border-top: 1px solid #2e2933; padding-top: 12px; margin-top: 16px; }
+  footer { text-align: center; border-top: 1px solid #2e2933; padding: 4px 12px 6px; }
   footer span { display: inline-block; color: var(--accent); font-size: 11px; font-weight: 600;
     animation: dedication-breathe 3.6s ease-in-out infinite; }
   @keyframes title-wave { 0%, 18%, 100% { transform: translateY(0); } 9% { transform: translateY(-.16em); } }
@@ -152,11 +197,13 @@
   @keyframes dedication-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
   @media (max-width: 520px) {
     .overlay { padding: 8px; }
-    .panel { padding: 15px; }
+    .panel-scroll { padding: 12px 12px 10px; }
+    .workflow-footer { padding-inline: 12px; flex-wrap: wrap; }
     header { gap: 7px; margin-bottom: 14px; }
     .hdr-r { gap: 5px; }
     .hdr-r .seg button { padding-inline: 5px; }
-    section { padding: 12px; }
+    .step-body { padding: 7px; }
+    .time-field { gap: 2px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -241,11 +288,26 @@
     const T = (k, vars) => (WAAS.t ? WAAS.t(k, vars) : k);
     const langUpdaters = [];
     const onLang = (fn) => { langUpdaters.push(fn); fn(); };
-    const tr = (el, prop, key, vars) => { onLang(() => { el[prop] = T(key, typeof vars === "function" ? vars() : vars); }); return el; };
+    const buttonIcons = {
+      "fmt.fit": "▣", "fmt.crop": "◩", "crop.off": "⊘", "crop.free": "⤢",
+      "crop.square": "□", "crop.reset": "↺", "create.cancel": "×", "create.send": "➤",
+      "create.download": "↓", "create.together": "▶", "mix.testTogether": "▶", "tools.diagnose": "◎",
+      "tools.saveLog": "↓", "tools.openLog": "↗", "tools.copyDiagnostic": "▣",
+    };
+    const tr = (el, prop, key, vars) => {
+      if (el.tagName === "BUTTON" && prop === "textContent" && buttonIcons[key]) el.dataset.icon = buttonIcons[key];
+      onLang(() => { el[prop] = T(key, typeof vars === "function" ? vars() : vars); });
+      return el;
+    };
+    const iconButton = (symbol, key) => {
+      const button = tr(h("button", { class: "sec transport", type: "button", textContent: symbol }), "title", key);
+      onLang(() => button.setAttribute("aria-label", T(key)));
+      return button;
+    };
     const tx = (el, key, vars) => tr(el, "textContent", key, vars);
 
     // Estado compartido: solo puede haber una operación a la vez en todo el panel.
-    const G = { busy: false, forms: [], refreshTabs: () => {} };
+    const G = { busy: false, forms: [], refreshTabs: () => {}, refreshFooter: () => {} };
     const setBusy = (b) => { G.busy = b; resetPanelBtn.disabled = b; G.forms.forEach((f) => f.refresh()); G.refreshTabs(); };
     const run = async (name, fn) => {
       const ac = new AbortController();
@@ -267,20 +329,24 @@
       const ph = h("div", { class: "ph" });
       const track = tr(h("div", { class: "track" + (isVideo ? "" : " audio") }, wave, selBar, ph, hS, hE), "title", "trim.trackTitle");
       const tLeft = h("span"), tRight = h("span");
-      const playSegBtn = tr(h("button", { class: "sec" }), "textContent", "trim.playSeg");
-      const playCurBtn = tr(h("button", { class: "sec" }), "textContent", "trim.playCur");
-      const playEndBtn = tr(h("button", { class: "sec" }), "textContent", "trim.playEnd");
-      const curLbl = h("span", { class: "muted grow", style: "text-align:right" });
+      const playSegBtn = iconButton("▶", "trim.playSeg");
+      const playCurBtn = iconButton("▷", "trim.playCur");
+      const playEndBtn = iconButton("▸❘", "trim.playEnd");
+      const curLbl = h("span", { class: "muted cursor-readout" });
       const startNum = h("input", { type: "number", min: 0, step: 0.01 });
       const endNum = h("input", { type: "number", min: 0, step: 0.01 });
-      const startCur = tr(tr(h("button", { class: "sec" }), "textContent", "trim.useCursor"), "title", "trim.useCursorStart");
-      const endCur = tr(tr(h("button", { class: "sec" }), "textContent", "trim.useCursor"), "title", "trim.useCursorEnd");
-      const lenLbl = h("span", { class: "muted" });
+      const startCur = iconButton("↤", "trim.useCursorStart");
+      const endCur = iconButton("↦", "trim.useCursorEnd");
+      const lenLbl = h("span", { class: "trim-duration" });
       const tState = { start: 0, end: 0, playhead: 0, stopAt: null, dur: 0, offset: 0, url: null, peaks: null, peakMax: 1, muted: false, cropMode: "off", crop: null };
       const listeners = new Set();
       const emit = () => listeners.forEach((fn) => fn());
-      const mkStep = (txt, titleKey, fn) => tr(h("button", { class: "sec icon", textContent: txt, onclick: fn }), "title", titleKey);
-      const hintEl = hintKey ? tr(h("div", { class: "muted", style: "margin-top:6px" }), "textContent", hintKey) : null;
+      const mkStep = (txt, titleKey, fn) => {
+        const button = iconButton(txt, titleKey);
+        button.addEventListener("click", fn);
+        return button;
+      };
+      const hintEl = hintKey ? tr(h("div", { class: "muted trimmer-hint" }), "textContent", hintKey) : null;
 
       // Interactive video cropper (Off / Free / 1:1)
       let stage = media, cropRow = null, layoutCrop = () => {}, updateStagePlay = () => {};
@@ -435,16 +501,19 @@
         onLang(layoutCrop);
       }
 
-      const el = h("div", null,
-        isVideo ? stage : null, cropRow, track, h("div", { class: "times" }, tLeft, tRight),
-        h("div", { class: "row" }, playSegBtn, playCurBtn, playEndBtn, curLbl),
-        h("div", { class: "trim" },
-          tr(h("span"), "textContent", "trim.start"),
-          h("span", { class: "row", style: "margin:0" }, mkStep("−", "trim.prevFrame", () => setStart(tState.start - FRAME)), startNum, mkStep("+", "trim.nextFrame", () => setStart(tState.start + FRAME))),
-          h("span", { class: "row", style: "margin:0" }, startCur),
-          tr(h("span"), "textContent", "trim.end"),
-          h("span", { class: "row", style: "margin:0" }, mkStep("−", "trim.prevFrame", () => setEnd(tState.end - FRAME)), endNum, mkStep("+", "trim.nextFrame", () => setEnd(tState.end + FRAME))),
-          h("span", { class: "row", style: "margin:0" }, endCur, lenLbl)),
+      const timeField = (labelKey, input, useCursor, adjust) => {
+        onLang(() => input.setAttribute("aria-label", T(labelKey)));
+        return h("div", { class: "time-field" }, tr(h("span"), "textContent", labelKey),
+          mkStep("−", "trim.prevFrame", () => adjust(-FRAME)), input,
+          mkStep("+", "trim.nextFrame", () => adjust(FRAME)), useCursor);
+      };
+      const el = h("div", null, isVideo ? stage : null, cropRow,
+        h("div", { class: "timeline-shell" },
+          track, h("div", { class: "times" }, tLeft, tRight),
+          h("div", { class: "trim" },
+            timeField("trim.start", startNum, startCur, (delta) => setStart(tState.start + delta)),
+            timeField("trim.end", endNum, endCur, (delta) => setEnd(tState.end + delta)), lenLbl),
+          h("div", { class: "timeline-tools" }, playSegBtn, playCurBtn, playEndBtn, curLbl)),
         hintEl);
 
       const layout = () => {
@@ -559,9 +628,22 @@
         return media.play().then(() => { raf = requestAnimationFrame(tick); }).catch((e) => log("warn", "ui:reproducir", e));
       };
       const toggleRange = (from, to) => { if (!media.paused) stop(); else play(from, to); };
-      playSegBtn.addEventListener("click", () => toggleRange(tState.start, tState.end));
-      playCurBtn.addEventListener("click", () => toggleRange(tState.playhead >= tState.start && tState.playhead < tState.end - 0.1 ? tState.playhead : tState.start, tState.end));
-      playEndBtn.addEventListener("click", () => toggleRange(Math.max(tState.start, tState.end - 2), tState.end));
+      let activeTransport = playSegBtn;
+      const transports = [[playSegBtn, "▶", "trim.playSeg"], [playCurBtn, "▷", "trim.playCur"], [playEndBtn, "▸❘", "trim.playEnd"]];
+      const updateTransport = () => {
+        for (const [button, glyph, key] of transports) {
+          const playing = button === activeTransport && !media.paused;
+          const label = T(playing ? "trim.pause" : key);
+          button.textContent = playing ? "⏸" : glyph;
+          button.title = label;
+          button.setAttribute("aria-label", label);
+        }
+      };
+      for (const event of ["play", "pause", "ended", "emptied"]) media.addEventListener(event, updateTransport);
+      onLang(updateTransport);
+      playSegBtn.addEventListener("click", () => { activeTransport = playSegBtn; toggleRange(tState.start, tState.end); });
+      playCurBtn.addEventListener("click", () => { activeTransport = playCurBtn; toggleRange(tState.playhead >= tState.start && tState.playhead < tState.end - 0.1 ? tState.playhead : tState.start, tState.end); });
+      playEndBtn.addEventListener("click", () => { activeTransport = playEndBtn; toggleRange(Math.max(tState.start, tState.end - 2), tState.end); });
 
       const load = (file, { duration, offset = 0, peaks = null, peakMax = 1 }) => {
         stop();
@@ -603,40 +685,91 @@
     }
 
     // ============================================================ secciones comunes
-    const section = (n, titleKey, ...body) => h("section", { class: "off" }, h("h3", null, h("span", { class: "n" }, String(n)), tr(h("span"), "textContent", titleKey)), ...body);
+    const section = (titleKey, ...body) => h("section", { class: "off" },
+      h("h3", null, h("span", { class: "n" }), tr(h("span"), "textContent", titleKey)),
+      h("div", { class: "step-body" }, ...body));
 
     // Selector de archivo: botón + texto de estado.
-    function makePicker(labelKey, accept, hintKey) {
+    function makePicker(labelKey, accept, hintKey, dropKey) {
       const input = h("input", { type: "file", accept, style: "display:none" });
       const icon = h("span", { class: "picker-icon", textContent: "+", "aria-hidden": "true" });
       const btn = h("button", { class: "picker", type: "button" }, icon, tr(h("span"), "textContent", labelKey));
       const info = h("span", { class: "picker-info muted" });
+      const cloud = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      cloud.setAttribute("class", "drop-icon");
+      cloud.setAttribute("viewBox", "0 0 24 24");
+      cloud.setAttribute("aria-hidden", "true");
+      const cloudPath = document.createElementNS(cloud.namespaceURI, "path");
+      cloudPath.setAttribute("d", "M7 17H6a4 4 0 0 1-.6-7.95 6.5 6.5 0 0 1 12.3 1.06A3.5 3.5 0 0 1 18 17h-1M12 20v-8m-3 3 3-3 3 3");
+      cloudPath.setAttribute("fill", "none");
+      cloudPath.setAttribute("stroke", "currentColor");
+      cloudPath.setAttribute("stroke-width", "1.5");
+      cloudPath.setAttribute("stroke-linecap", "round");
+      cloudPath.setAttribute("stroke-linejoin", "round");
+      cloud.append(cloudPath);
+      const drop = h("button", { class: "drop-zone", type: "button" }, cloud, tr(h("span"), "textContent", dropKey));
+      const el = h("div", { class: "source-picker" }, drop, h("div", { class: "row" }, btn, info, input));
       let renderInfo = () => T(hintKey);
+      let pick;
+      let dragDepth = 0;
+      const canPick = () => !G.busy;
+      const choose = () => { if (canPick()) input.click(); };
+      const load = (file) => { if (file && canPick()) pick?.(file); };
+      const isFileDrag = (event) => Array.from(event.dataTransfer?.types ?? []).includes("Files");
+      el.addEventListener("dragenter", (event) => {
+        if (!isFileDrag(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        dragDepth++;
+        if (canPick()) el.classList.add("dragover");
+      });
+      el.addEventListener("dragover", (event) => {
+        if (!isFileDrag(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.dataTransfer.dropEffect = canPick() ? "copy" : "none";
+      });
+      const clearDrag = () => { dragDepth = 0; el.classList.remove("dragover"); };
+      el.addEventListener("dragleave", () => {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (!dragDepth) clearDrag();
+      });
+      el.addEventListener("drop", (event) => {
+        if (!isFileDrag(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        clearDrag();
+        load(event.dataTransfer.files[0]);
+      });
+
       function setDisplay(render, loaded = false) {
         renderInfo = render;
         info.textContent = renderInfo();
         info.classList.toggle("loaded", loaded);
         btn.classList.toggle("loaded", loaded);
         icon.textContent = loaded ? "✓" : "+";
+        drop.hidden = loaded;
       }
       onLang(() => { info.textContent = renderInfo(); });
-      btn.addEventListener("click", () => input.click());
+      btn.addEventListener("click", choose);
+      drop.addEventListener("click", choose);
+      input.addEventListener("change", () => {
+        const file = input.files?.[0];
+        input.value = "";
+        load(file);
+      });
       return {
-        el: h("div", { class: "row" }, btn, info, input), btn, info,
+        el, btn, info,
         setInfo: (key, vars, loaded) => setDisplay(() => T(key, vars), loaded),
         setRaw: (fn) => setDisplay(fn, true),
-        reset() { input.value = ""; setDisplay(() => T(hintKey)); },
-        onPick: (fn) => input.addEventListener("change", () => {
-          const f = input.files && input.files[0];
-          input.value = "";
-          if (f) fn(f);
-        }),
+        reset() { input.value = ""; clearDrag(); setDisplay(() => T(hintKey)); },
+        onPick: (fn) => { pick = fn; },
       };
     }
 
     // Sección de audio aparte (pestañas 2 y 3): archivo + tramo con forma de onda.
     function makeAudioSource(onChange) {
-      const picker = makePicker("pick.audio", "audio/*,video/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac,.mp4,.mov,.webm", "pick.audioHint");
+      const picker = makePicker("pick.audio", "audio/*,video/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac,.mp4,.mov,.webm", "pick.audioHint", "pick.dropAudio");
       const trimmer = makeTrimmer("audio", "trim.hintAudio");
       const wrap = h("div", { style: "display:none" }, trimmer.el);
       const s = { file: null };
@@ -681,23 +814,20 @@
       const f = { mode: "ajustar", an: null, anKey: null, sel: null };
       const segAjustar = tr(h("button", { class: "on" }), "textContent", "fmt.fit");
       const segRecortar = tr(h("button"), "textContent", "fmt.crop");
-      const calcBtn = tr(h("button", { class: "act" }), "textContent", "fmt.calc");
-      const calcInfo = h("span", { class: "muted" });
+      const calcHint = tr(h("div", { class: "muted row" }), "textContent", "fmt.calcHint");
+      const calcInfo = h("div", { class: "muted row", hidden: true });
       let calcState = "hint";
       const staleLbl = tr(h("div", { class: "stale", style: "display:none" }), "textContent", "fmt.stale");
       // Barra propia del cálculo (la de "Crear y enviar" es solo para crear).
       const calcBarIn = h("div");
       const calcBar = h("div", { class: "bar", style: "display:none" }, calcBarIn);
-      const gridHost = h("div", { class: "grid-host" });
+      const qualityList = h("div", { class: "quality-list", role: "group" });
+      onLang(() => qualityList.setAttribute("aria-label", T("sec.format")));
       const selLbl = h("div", { class: "row", style: "font-weight:600" });
       const fpsNote = tr(h("div", { class: "note", style: "display:none" }), "textContent", "fmt.fpsWarn");
-      const legend = h("div", { class: "legend" },
-        h("span", null, h("i", { style: "background:var(--ok-bg);border:1px solid var(--ok)" }), tr(h("span"), "textContent", "fmt.legendOk")),
-        h("span", null, h("i", { style: "background:var(--warn-bg);border:1px solid var(--warn)" }), tr(h("span"), "textContent", "fmt.legendLow")),
-        h("span", null, h("i", { style: "border:1px solid var(--line)" }), tr(h("span"), "textContent", "fmt.legendNo")),
-        tr(h("span"), "textContent", "fmt.legendRec"));
       const syncNum = h("input", { type: "number", min: 0, max: 1000, step: 10, value: store.get("waas-compensacion-ms", 0) });
       syncNum.addEventListener("change", () => { store.set("waas-compensacion-ms", +syncNum.value || 0); api.onUpdate(); });
+      syncNum.addEventListener("input", () => api.onUpdate());
       const stillChk = h("input", { type: "checkbox", onchange: () => api.onUpdate() });
       const stereoChk = h("input", { type: "checkbox", onchange: () => api.onUpdate() });
       const m4aChk = h("input", { type: "checkbox", onchange: () => api.onUpdate() });
@@ -723,7 +853,13 @@
 
       // Clave del análisis: solo lo que cambia los cuadros del sticker. El audio se sube aparte (no
       // suma al peso del sticker), así que solo cuenta su duración cuando la animación se ajusta a él.
-      const fileId = (x) => (x ? x.name + "|" + x.size + "|" + x.lastModified : "");
+      const files = new WeakMap();
+      let nextFileId = 0;
+      const fileId = (file) => {
+        if (!file) return null;
+        if (!files.has(file)) files.set(file, ++nextFileId);
+        return files.get(file);
+      };
       const key = () => {
         const p = getParams();
         if (!p) return null;
@@ -738,47 +874,59 @@
         return JSON.stringify([key(), fileId(p.audio.file), +p.audio.start.toFixed(3), +p.audio.dur.toFixed(3), p.fit, f.sel, api.options()]);
       };
       const fresh = () => !!f.an && f.anKey === key();
-      const reset = () => { if (f.an) WAAS.release(f.an); f.an = null; f.sel = null; gridHost.textContent = ""; selLbl.textContent = ""; fpsNote.style.display = "none"; calcState = "hint"; calcInfo.textContent = T("fmt.calcHint"); };
-      calcInfo.textContent = T("fmt.calcHint");
+      const reset = () => { if (f.an) WAAS.release(f.an); f.an = null; f.sel = null; qualityList.textContent = ""; selLbl.textContent = ""; fpsNote.style.display = "none"; calcState = "hint"; calcInfo.textContent = ""; };
 
-      const renderGrid = () => {
-        gridHost.textContent = "";
+      const renderQuality = () => {
+        qualityList.replaceChildren();
         const an = f.an;
         if (!an) return;
-        const L = WAAS.limits;
-        const thead = h("tr", null, h("th", { class: "side" }, "px \\ fps"), L.FPS_LIST.map((x) => h("th", null, String(x))));
-        const rows = L.SIDES.map((side) => h("tr", null, h("th", { class: "side" }, String(side)), L.FPS_LIST.map((fps) => {
-          const c = an.cells.find((x) => x.side === side && x.fps === fps);
-          const isAuto = an.auto && an.auto.side === side && an.auto.fps === fps;
-          const isSel = f.sel && f.sel.side === side && f.sel.fps === fps;
-          const can = !!c && (c.estado === "ok" || c.estado === "baja");
-          const label = !c || c.estado === "fuera" ? "·" : c.estado === "no" ? "✕" : (isAuto ? "★" : "") + Math.round(c.est / 1000);
-          const title = !c || c.estado === "fuera" ? T("fmt.cellNa")
-            : c.estado === "no" ? T("fmt.cellNo", { size: fmtB(c.estMin) })
-            : c.estado === "baja" ? T("fmt.cellLow", { size: fmtB(c.est) })
-            : `≈ ${fmtB(c.est)}`;
-          return h("td", null, h("button", {
-            class: (c ? c.estado : "fuera") + (isSel ? " sel" : ""), textContent: label, title, disabled: !can,
-            onclick: () => { f.sel = { side, fps }; renderGrid(); api.onUpdate(); },
-          }));
-        })));
-        gridHost.append(h("table", { class: "grid" }, thead, rows));
-        const c = f.sel && an.cells.find((x) => x.side === f.sel.side && x.fps === f.sel.fps);
-        selLbl.textContent = c ? T("fmt.chosen", { side: c.side, fps: c.fps, size: fmtB(c.est), low: c.estado === "baja" ? T("fmt.chosenLow") : "" }) : T("fmt.noneFits");
-        fpsNote.style.display = c && c.fps > 25 ? "" : "none";
+        const matches = (a, b) => a && b && a.side === b.side && a.fps === b.fps;
+        const available = an.cells.filter((cell) => cell.estado === "ok" || cell.estado === "baja");
+        const recommended = available.find((cell) => matches(cell, an.auto));
+        const choices = recommended ? [recommended, ...available.filter((cell) => cell !== recommended)] : available;
+
+        const updateSelection = () => {
+          const selected = choices.findIndex((cell) => matches(cell, f.sel));
+          Array.from(qualityList.children).forEach((button, i) => {
+            button.setAttribute("aria-pressed", String(i === selected));
+            button.lastElementChild.textContent = i === selected ? "✓" : "";
+          });
+          selLbl.textContent = choices.length ? "" : T("fmt.noneFits");
+          fpsNote.style.display = selected >= 0 && choices[selected].fps > 25 ? "" : "none";
+        };
+
+        for (const cell of choices) {
+          const featured = cell === recommended;
+          const smaller = cell.estado === "baja";
+          const label = h("div", null, h("strong", null, cell.side + " px × " + cell.fps + " fps"),
+            featured || smaller ? h("span", { class: "quality-description" },
+              featured ? T("fmt.recommended") : T("fmt.legendLow")) : null);
+          qualityList.append(h("button", {
+            class: "quality-option " + cell.estado + (featured ? " recommended" : ""), type: "button",
+            title: smaller ? T("fmt.cellLow", { size: fmtB(cell.est) }) : "",
+            onclick: () => {
+              if (G.busy || !fresh()) return;
+              f.sel = { side: cell.side, fps: cell.fps };
+              updateSelection();
+              api.onUpdate();
+            },
+          }, h("span", { class: "quality-symbol", "aria-hidden": "true" }, featured ? "★" : "◈"),
+          label, h("span", { class: "quality-size" }, "≈ " + (cell.est < 1000 ? cell.est + " B" : fmtB(cell.est))),
+          h("span", { class: "quality-check", "aria-hidden": "true" })));
+        }
+        updateSelection();
       };
       onLang(() => {
-        if (calcState === "hint") calcInfo.textContent = T("fmt.calcHint");
-        else if (calcState === "ready" && f.an) calcInfo.textContent = T("fmt.ready", { sec: (f.an.ms / 1000).toFixed(1) });
-        else if (calcState === "cancelled") calcInfo.textContent = T("fmt.cancelled");
-        if (f.an) renderGrid();
+        if (calcState === "cancelled") calcInfo.textContent = T("fmt.cancelled");
+        if (f.an) renderQuality();
       });
 
       segAjustar.addEventListener("click", () => { f.mode = "ajustar"; api.onUpdate(); });
       segRecortar.addEventListener("click", () => { f.mode = "recortar"; api.onUpdate(); });
-      calcBtn.addEventListener("click", async () => {
+      async function calculate() {
         const p = getParams();
-        if (!p) return;
+        if (!p || G.busy) return;
+        const previous = f.sel;
         reset();
         const k = key();
         api.onUpdate();
@@ -789,40 +937,49 @@
             onProgress: (txt, frac) => { calcInfo.textContent = txt; api.setProgress(frac); },
           }));
           f.an = an; f.anKey = k;
-          f.sel = an.auto ? { side: an.auto.side, fps: an.auto.fps } : null;
+          const selected = previous && an.cells.find(cell =>
+            (cell.estado === "ok" || cell.estado === "baja") && cell.side === previous.side && cell.fps === previous.fps);
+          const choice = selected || an.auto;
+          f.sel = choice ? { side: choice.side, fps: choice.fps } : null;
           calcState = "ready";
-          calcInfo.textContent = T("fmt.ready", { sec: (an.ms / 1000).toFixed(1) });
-          renderGrid();
+          calcInfo.textContent = "";
+          renderQuality();
         } catch (e) {
           calcState = e.name === "AbortError" ? "cancelled" : "error";
           calcInfo.textContent = e.name === "AbortError" ? T("fmt.cancelled") : T("fmt.error", { msg: e.message });
         }
         api.setProgress(0);
         api.onUpdate();
-      });
+      }
 
       const body = [...extras, h("div", { class: "row" }, tr(h("span"), "textContent", "fmt.frame"), h("span", { class: "seg" }, segAjustar, segRecortar)), stereoRow];
-      if (grid) body.push(h("div", { class: "row" }, calcBtn, calcInfo), calcBar, staleLbl, gridHost, selLbl, fpsNote, legend);
+      if (grid) body.push(calcHint, calcInfo, calcBar, staleLbl, qualityList, selLbl, fpsNote);
       if (advanced) body.push(advanced);
 
       const api = {
         body,
         onUpdate: () => {},
         setProgress: (frac) => { calcBar.style.display = frac > 0 ? "" : "none"; calcBarIn.style.width = Math.round(frac * 100) + "%"; },
-        refresh() {
-          const has = !!getParams();
+        refresh(updating) {
           updateStereoNote();
           const stale = !!f.an && !fresh();
-          staleLbl.style.display = stale ? "" : "none";
-          gridHost.style.opacity = stale ? ".35" : "";
-          gridHost.style.pointerEvents = stale ? "none" : "";
-          calcBtn.disabled = G.busy || !has;
+          staleLbl.style.display = stale && !updating ? "" : "none";
+          qualityList.style.opacity = stale ? ".35" : "";
+          qualityList.inert = stale || G.busy;
+          calcHint.hidden = updating || calcState === "progress" || (!!f.an && !stale);
+          calcInfo.hidden = calcState === "hint" || calcState === "ready";
           segAjustar.disabled = segRecortar.disabled = G.busy;
           segAjustar.classList.toggle("on", f.mode === "ajustar");
           segRecortar.classList.toggle("on", f.mode === "recortar");
         },
         // ¿Se puede crear ya? Con tabla hace falta haber calculado y elegido una casilla.
         get ready() { return grid ? fresh() && !!f.sel : !!getParams(); },
+        get choice() {
+          if (!api.ready) return null;
+          if (!grid) return { side: WAAS.limits.SIDE, fps: 1 };
+          return f.an.cells.find(cell => cell.side === f.sel.side && cell.fps === f.sel.fps);
+        },
+        calculate,
         reset,
         resetOptions() {
           reset();
@@ -848,25 +1005,23 @@
     }
 
     // Crear y enviar: datos del paquete, creación, vista previa y envío.
-    function makeCreate({ fmt, getBase }) {
+    function makeCreate({ id, fmt, getBase }) {
       const META_KEY = "waas-metadatos";
-      const packInput = tr(h("input", { type: "text", maxLength: 128 }), "placeholder", "create.packPh");
-      const authorInput = h("input", { type: "text", maxLength: 128, placeholder: "ikrac" });
+      const packInput = tr(h("input", { id: "waas-package-" + id, type: "text", maxLength: 128 }), "placeholder", "create.packPh");
+      const authorInput = h("input", { id: "waas-author-" + id, type: "text", maxLength: 128, placeholder: "ikrac" });
       const author = () => authorInput.value.trim() || "ikrac";
       const loadMeta = () => { const m = store.get(META_KEY, {}) || {}; packInput.value = m.paquete || ""; authorInput.value = m.autor || ""; };
       const saveMeta = () => store.set(META_KEY, { paquete: packInput.value, autor: authorInput.value });
       loadMeta();
       packInput.addEventListener("change", saveMeta);
       authorInput.addEventListener("change", saveMeta);
-      const createLabel = h("span");
-      const spinner = h("span", { class: "create-spinner", hidden: true, "aria-hidden": "true" });
-      const createBtn = h("button", { class: "act creating-btn", type: "button" }, spinner, createLabel);
+      packInput.addEventListener("input", () => api.onUpdate());
+      authorInput.addEventListener("input", () => api.onUpdate());
       let creating = false;
+      let progress = 0;
       let success = false;
       let successTimer;
-      const cancelBtn = tr(h("button", { class: "sec", style: "display:none" }), "textContent", "create.cancel");
-      const barIn = h("div");
-      const status = h("div", { class: "status" });
+      const status = h("div", { class: "status", role: "status" });
       const resImg = tr(h("img", { class: "thumb" }), "alt", "create.previewAlt");
       const resAudio = h("audio", { controls: true });
       const resInfo = h("div", { class: "muted", style: "max-width:380px" });
@@ -881,7 +1036,11 @@
       const resultBox = h("div", { class: "result" }, resImg, h("div", null, resAudio, h("div", { class: "row" }, togetherBtn), resInfo));
       const result = h("div", { style: "display:none" }, staleNote, resultBox,
         h("div", { class: "row", style: "margin-top:10px" }, destSel, sendBtn, dlBtn));
+      const output = h("section", { class: "result-step", hidden: true },
+        tr(h("h3"), "textContent", "sec.preview"),
+        h("div", { class: "step-body" }, status, result));
       const c = { result: null, key: null, urls: [] };
+      const currentKey = () => JSON.stringify([fmt.fullKey(), packInput.value.trim(), author()]);
       const updateResInfo = () => {
         if (!c.result) return;
         const i = c.result.info;
@@ -898,12 +1057,20 @@
         statusKey = key;
         status.textContent = txt || "";
         status.className = "status" + (isErr ? " err" : "");
-        if (frac != null) barIn.style.width = Math.round(frac * 100) + "%";
+        if (creating && Number.isFinite(frac)) {
+          const percent = Math.round(100 * Math.max(0, Math.min(1, frac)));
+          if (percent > progress) {
+            progress = percent;
+            G.refreshFooter();
+          }
+        }
+        output.hidden = creating || (!c.result && !txt);
       };
       const revoke = () => { c.urls.forEach((u) => URL.revokeObjectURL(u)); c.urls = []; };
       const clear = () => {
         clearTimeout(successTimer);
         success = false;
+        progress = 0;
         c.result = null;
         c.key = null;
         result.style.display = "none";
@@ -915,19 +1082,24 @@
         setStatus("", 0);
       };
 
-      createBtn.addEventListener("click", async () => {
-        if (G.busy || !fmt.ready) return;
+      async function submit() {
+        if (G.busy || api.done || creating || !fmt.ready) return;
+        clearTimeout(successTimer);
+        success = false;
+        progress = 0;
         creating = true;
         result.style.display = "none";
         try {
-          const k = fmt.fullKey();
+          const k = currentKey();
+          const packName = packInput.value;
+          const publisher = author();
           const res = await run("crear", async (signal) => {
             const p = await fmt.prepare(signal, (t, f) => setStatus(t, f * 0.3));
             try {
               return await WAAS.create(p.an, {
                 side: p.side, fps: p.fps, audio: p.audio, ...fmt.options(),
-                packName: packInput.value, publisher: author(),
-                onProgress: (t, f) => setStatus(t, f), signal,
+                packName, publisher,
+                onProgress: (t, f) => setStatus(t, p.temp ? 0.3 + f * 0.7 : f), signal,
               });
             } finally {
               if (p.temp) WAAS.release(p.an);
@@ -943,15 +1115,16 @@
           result.style.display = "";
           setStatus(T("create.ready"), 1, false, "create.ready");
           success = true;
-          successTimer = setTimeout(() => { success = false; api.refresh(); }, 1400);
+          successTimer = setTimeout(() => { success = false; api.onUpdate(); }, 2000);
         } catch (e) {
+          if (c.result) result.style.display = "";
           setStatus(e.name === "AbortError" ? T("fmt.cancelled") : T("fmt.error", { msg: e.message }), 0, e.name !== "AbortError", e.name === "AbortError" ? "fmt.cancelled" : null);
         } finally {
           creating = false;
           api.onUpdate();
+          if (!output.hidden) output.scrollIntoView({ block: "nearest" });
         }
-      });
-      cancelBtn.addEventListener("click", () => { if (G.abort) G.abort.abort(); });
+      }
 
       // Reproduce la animación desde el principio junto con el audio, como al tocar el sticker.
       togetherBtn.addEventListener("click", () => {
@@ -998,12 +1171,12 @@
       });
 
       const api = {
-        body: [
-          h("div", null,
-            tr(h("div", { class: "muted" }), "textContent", "create.metaHint"),
-            h("div", { class: "meta" }, tr(h("span"), "textContent", "create.pack"), packInput, tr(h("span"), "textContent", "create.author"), authorInput)),
-          h("div", { class: "row" }, createBtn, cancelBtn), h("div", { class: "bar" }, barIn), status, result,
+        fields: [
+          tr(h("div", { class: "muted" }), "textContent", "create.metaHint"),
+          h("div", { class: "meta" }, tr(h("label", { for: packInput.id }), "textContent", "create.pack"), packInput,
+            tr(h("label", { for: authorInput.id }), "textContent", "create.author"), authorInput),
         ],
+        output,
         onSent: () => {},
         onUpdate: () => {},
         setStatus, clear, loadMeta,
@@ -1014,22 +1187,19 @@
           saveMeta();
         },
         get hasResult() { return !!c.result; },
+        get creating() { return creating; },
+        get progress() { return progress; },
+        get dirty() { return api.hasResult && c.key !== currentKey(); },
+        get done() { return api.hasResult && !api.dirty; },
+        get success() { return success && api.done; },
+        submit,
         refresh() {
-          const stale = !!c.result && c.key !== fmt.fullKey();
-          const done = !!c.result && !stale;
-          spinner.hidden = !creating;
-          createBtn.setAttribute("aria-busy", String(creating));
-          createBtn.classList.toggle("success", success && done && !creating);
-          const label = creating ? "create.creating" : done && success ? "create.success"
-            : done ? "create.btnDone" : c.result ? "create.btnChanged" : "create.btn";
-          createLabel.textContent = T(label);
-          createBtn.disabled = G.busy || !fmt.ready || done;
+          const stale = api.dirty;
+          output.hidden = creating || (!c.result && !status.textContent);
           staleNote.style.display = stale ? "" : "none";
           resultBox.style.opacity = stale ? ".45" : "";
           sendBtn.disabled = G.busy || !c.result;
-          cancelBtn.style.display = G.busy && api.isActive() ? "" : "none";
         },
-        isActive: () => true,
       };
       onLang(() => {
         updateResInfo();
@@ -1041,14 +1211,31 @@
 
     // Arma un formulario completo a partir de sus secciones de origen.
     function makeForm({ id, titleKey, descKey, sources, fmt, getBase, onShow, stop, resetSources }) {
-      const create = makeCreate({ fmt, getBase });
-      let n = 0;
-      const secs = sources.map((s) => section(++n, s.titleKey, ...s.body));
-      const secFmt = section(++n, "sec.format", ...fmt.body);
-      const secCreate = section(++n, "sec.createSend", ...create.body);
-      const el = h("div", { class: "form", style: "display:none" }, tr(h("div", { class: "muted tabdesc" }), "textContent", descKey), ...secs, secFmt, secCreate);
+      const create = makeCreate({ id, fmt, getBase });
+      const secs = sources.map((s) => section(s.titleKey, ...s.body));
+      const slots = sources.map((s, i) => s.visible ? document.createComment("Paso opcional") : secs[i]);
+      const secFmt = section("sec.format", ...fmt.body);
+      const secCreate = section("sec.customize", ...create.fields);
+      const customizationTitle = secCreate.querySelector("h3");
+      customizationTitle.insertBefore(h("span", { class: "step-pencil", "aria-hidden": "true" }, "✎"),
+        customizationTitle.lastElementChild);
+      const el = h("div", { class: "form", style: "display:none" }, tr(h("div", { class: "muted tabdesc" }), "textContent", descKey), ...slots, secFmt, secCreate, create.output);
       const form = {
-        id, titleKey, el, create, stop,
+        id, titleKey, el, create, stop, fmt,
+        get hasFile() { return sources.some(source => source.ready()); },
+        async primaryAction() {
+          if (G.busy || create.creating || create.done) return;
+          const firstMissing = sources.findIndex(source => !source.ready());
+          if (firstMissing !== -1) {
+            secs[firstMissing].scrollIntoView({ block: "nearest" });
+          } else if (fmt.ready) {
+            await create.submit();
+          } else {
+            secFmt.scrollIntoView({ block: "nearest" });
+            await fmt.calculate();
+            if (create.dirty && fmt.ready) await create.submit();
+          }
+        },
         reset() {
           resetSources();
           fmt.resetOptions();
@@ -1057,24 +1244,38 @@
           form.refresh();
         },
         refresh() {
-          sources.forEach((s, i) => secs[i].classList.toggle("off", G.busy || (s.enabled ? !s.enabled() : false)));
+          let step = 0;
+          sources.forEach((source, i) => {
+            const stepSection = secs[i];
+            if (source.visible) {
+              if (!source.visible()) {
+                stepSection.remove();
+                return;
+              }
+              if (!stepSection.parentNode) slots[i].before(stepSection);
+            }
+            stepSection.querySelector("h3 .n").textContent = String(++step);
+            stepSection.classList.toggle("off", G.busy || (source.enabled ? !source.enabled() : false));
+          });
+          secFmt.querySelector("h3 .n").textContent = String(++step);
+          secCreate.querySelector("h3 .n").textContent = String(++step);
           secFmt.classList.toggle("off", !sources.every((s) => s.ready()));
-          secCreate.classList.toggle("off", !fmt.ready && !create.hasResult);
-          fmt.refresh();
+          secCreate.classList.toggle("off", G.busy);
+          fmt.refresh(create.dirty);
           create.refresh();
+          G.refreshFooter();
         },
         show(on) { el.style.display = on ? "" : "none"; if (on) { create.loadMeta(); if (onShow) onShow(); } else stop(); },
       };
       fmt.onUpdate = () => form.refresh();
       create.onUpdate = () => form.refresh();
-      create.isActive = () => el.style.display !== "none";
       create.onSent = () => close(true);
       return form;
     }
 
     // ============================================================ pestaña 1: video con su sonido
     function videoForm() {
-      const picker = makePicker("pick.video", "video/*,.mov,.mp4,.webm,.mkv", "pick.videoHint");
+      const picker = makePicker("pick.video", "video/*,.mov,.mp4,.webm,.mkv", "pick.videoHint", "pick.dropVideo");
       const trimmer = makeTrimmer("video", "trim.hintVideo");
       const s = { file: null };
       const changed = () => form.refresh();
@@ -1087,7 +1288,6 @@
       picker.onPick(async (f) => {
         trimmer.stop();
         fmt.reset();
-        form.create.clear();
         picker.setInfo("pick.reading", { name: f.name });
         await run("video", async () => {
           try {
@@ -1111,7 +1311,7 @@
         descKey: "tab.video.desc",
         sources: [
           { titleKey: "sec.video", body: [picker.el], ready: () => !!s.file },
-          { titleKey: "sec.trim", body: [trimmer.el], ready: () => trimmer.loaded, enabled: () => trimmer.loaded },
+          { titleKey: "sec.trim", body: [trimmer.el], ready: () => trimmer.loaded, visible: () => trimmer.loaded },
         ],
         fmt, getBase: () => baseName(s.file), stop: () => trimmer.stop(),
         resetSources() { s.file = null; picker.reset(); trimmer.clear(); },
@@ -1121,7 +1321,7 @@
 
     // ============================================================ pestaña 2: imagen + audio
     function imageForm() {
-      const picker = makePicker("pick.image", "image/*", "pick.imageHint");
+      const picker = makePicker("pick.image", "image/*", "pick.imageHint", "pick.dropImage");
       const thumb = tr(h("img", { class: "thumb", style: "display:none" }), "alt", "pick.chosenImageAlt");
       const animNote = tr(h("div", { class: "note", style: "display:none" }), "textContent", "pick.animNote");
       const s = { file: null, url: null };
@@ -1132,7 +1332,6 @@
         getParams: () => (s.file && audio.ready ? { visual: { kind: "image", file: s.file }, audio: audio.params, fit: "repetir" } : null),
       });
       picker.onPick(async (f) => {
-        form.create.clear();
         picker.setInfo("pick.reading", { name: f.name });
         await run("imagen", async () => {
           try {
@@ -1174,7 +1373,7 @@
 
     // ============================================================ pestaña 3: video o GIF + otro audio
     function mixForm() {
-      const picker = makePicker("pick.mix", "video/*,image/gif,image/webp,image/apng,.gif,.mov,.mp4,.webm,.mkv", "pick.mixHint");
+      const picker = makePicker("pick.mix", "video/*,image/gif,image/webp,image/apng,.gif,.mov,.mp4,.webm,.mkv", "pick.mixHint", "pick.dropMix");
       const vTrim = makeTrimmer("video", "trim.hintMixVideo");
       vTrim.setMuted(true);
       const vWrap = h("div", { style: "display:none" }, vTrim.el);
@@ -1234,7 +1433,6 @@
       picker.onPick(async (f) => {
         vTrim.stop();
         fmt.reset();
-        form.create.clear();
         picker.setInfo("pick.reading", { name: f.name });
         await run("animacion", async () => {
           try {
@@ -1297,7 +1495,7 @@
     G.forms = [videoForm(), imageForm(), mixForm()];
     const TAB_KEY = "waas-pestana";
     let active = Math.max(0, G.forms.findIndex((f) => f.id === store.get(TAB_KEY, "video")));
-    const tabBtns = G.forms.map((f, i) => tr(h("button", { onclick: () => selectTab(i) }), "textContent", f.titleKey));
+    const tabBtns = G.forms.map((f, i) => tr(h("button", { "data-icon": ["▷", "▧", "◫"][i], onclick: () => selectTab(i) }), "textContent", f.titleKey));
     function selectTab(i) {
       if (G.busy) return;
       active = i;
@@ -1370,7 +1568,7 @@
       if (G.busy) return;
       store.set("waas-compensacion-ms", 0);
       G.forms.forEach(form => form.reset());
-      panel.scrollTop = 0;
+      panelScroll.scrollTop = 0;
     });
     const title = h("h2", { id: "waas-panel-title" });
     onLang(() => {
@@ -1386,14 +1584,48 @@
       });
       title.replaceChildren(...words);
     });
-    const panel = h("div", { class: "panel", role: "dialog", "aria-modal": "true", "aria-labelledby": title.id },
+    const panelScroll = h("div", { class: "panel-scroll" },
       h("header", null, h("div", null, title, tr(h("div", { class: "muted" }), "textContent", "app.subtitle", () => ({ version: WAAS.VERSION }))),
         h("div", { class: "hdr-r" },
           langSeg,
           resetPanelBtn, closeBtn)),
       h("nav", { class: "tabs" }, tabBtns),
-      G.forms.map((f) => f.el), tools,
-      h("footer", null, h("span", null, "Para Lumiyuh")));
+      G.forms.map((f) => f.el), tools);
+
+    const primaryLabel = h("span", { class: "create-button-label" });
+    const primaryFill = h("span", { class: "create-fill", "aria-hidden": "true" });
+    const primaryButton = h("button", { class: "act creating-btn", type: "button",
+      onclick: () => G.forms[active].primaryAction() }, primaryFill, primaryLabel);
+    const primarySummary = h("span", { class: "workflow-summary", role: "status" });
+    const workflowCancel = tr(h("button", { class: "sec workflow-cancel", type: "button", hidden: true,
+      onclick: () => G.abort?.abort() }), "textContent", "create.cancel");
+    const workflowFooter = h("div", { class: "workflow-footer", hidden: true }, primarySummary,
+      h("div", { class: "workflow-actions" }, workflowCancel, primaryButton));
+    G.refreshFooter = () => {
+      const form = G.forms[active];
+      const { fmt, create } = form;
+      workflowFooter.hidden = !form.hasFile && !create.hasResult;
+      if (workflowFooter.hidden) return;
+      const choice = fmt.choice;
+      const done = create.done && !create.creating;
+      const updating = create.dirty && !create.creating;
+      primaryButton.disabled = G.busy || create.creating || done;
+      primaryButton.setAttribute("aria-busy", String(create.creating));
+      workflowCancel.hidden = !create.creating;
+      primaryButton.style.setProperty("--create-progress", create.progress + "%");
+      primaryButton.classList.toggle("success", done);
+      primaryButton.classList.toggle("update", updating);
+      primaryButton.classList.toggle("celebrating", create.success);
+      primaryButton.dataset.icon = done ? "✓" : updating ? "↻" : choice ? "✦" : "⌁";
+      primaryLabel.textContent = create.creating ? T("workflow.creating", { percent: create.progress })
+        : T(create.success ? "create.success" : done ? "create.btnDone" : updating ? "workflow.update" : choice ? "create.btn" : "workflow.calculate");
+      const summary = choice ? T("workflow.ready", { side: choice.side, fps: choice.fps }) +
+        (Number.isFinite(choice.est) ? " | ~" + fmtB(choice.est) : "") : "";
+      if (primarySummary.textContent !== summary) primarySummary.textContent = summary;
+    };
+    onLang(G.refreshFooter);
+    const panel = h("div", { class: "panel", role: "dialog", "aria-modal": "true", "aria-labelledby": title.id }, panelScroll,
+      h("div", { class: "panel-bottom" }, workflowFooter, h("footer", null, h("span", null, "Para Lumiyuh"))));
     panel.append(document.createComment(" Desarrollado por ikrac "));
     const overlay = h("div", { class: "overlay", style: "display:none" }, panel);
     root.append(overlay);
