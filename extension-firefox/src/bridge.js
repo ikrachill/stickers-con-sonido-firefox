@@ -1,67 +1,57 @@
-// Puente (mundo aislado de la extensión):
-// - guarda el registro en chrome.storage.local (sobrevive a recargas, se ve en la página de registro);
-// - pasa a la página la orden de abrir el panel (botón de la extensión) y avisa al fondo.
+// Servicios del panel en el contexto aislado de la extension.
 (() => {
+  const WAAS = (window.WAAS ||= {});
   const MAX_ENTRIES = 5000;
-  const LANGS = ["es", "en", "pt"]; // mismos idiomas que SUPPORTED en i18n.js
   let queue = [];
-  let timer = null;
+  let timer;
   let writing = Promise.resolve();
 
   function flush() {
-    if (timer) { clearTimeout(timer); timer = null; }
+    clearTimeout(timer);
+    timer = undefined;
     const batch = queue;
     queue = [];
     if (!batch.length) return writing;
-    writing = writing.then(() => new Promise((resolve) => {
-      chrome.storage.local.get({ log: [] }, (res) => {
-        let log = (res.log || []).concat(batch);
-        if (log.length > MAX_ENTRIES) log = log.slice(log.length - MAX_ENTRIES);
-        chrome.storage.local.set({ log }, resolve);
-      });
-    }));
+    writing = writing.catch(() => {}).then(async () => {
+      const { log } = await chrome.storage.local.get({ log: [] });
+      await chrome.storage.local.set({ log: log.concat(batch).slice(-MAX_ENTRIES) });
+    });
     return writing;
   }
 
-  window.addEventListener("message", (ev) => {
-    if (ev.source !== window) return;
-    const d = ev.data;
-    if (!d || typeof d !== "object") return;
-    if (d.__waas === "log" && d.entry) {
-      queue.push(d.entry);
-      if (!timer) timer = setTimeout(flush, 400);
-    } else if (d.__waas === "getLog") {
-      flush().then(() => {
-        chrome.storage.local.get({ log: [] }, (res) => {
-          window.postMessage({ __waas: "logResponse", reqId: d.reqId, log: res.log || [] }, location.origin);
-        });
-      });
-    } else if (d.__waas === "clearLog") {
-      queue = [];
-      writing = writing.then(() => new Promise((r) => chrome.storage.local.set({ log: [] }, r)));
-    } else if (d.__waas === "openLog") {
-      chrome.runtime.sendMessage({ waas: "openLog" }).catch(() => {});
-    } else if (d.__waas === "uiReady") {
-      chrome.runtime.sendMessage({ waas: "pageReady" }).catch(() => {});
-    } else if (d.__waas === "setLang" && LANGS.includes(d.lang)) {
-      chrome.storage.local.set({ lang: d.lang });
-    } else if (d.__waas === "getLang") {
-      // El panel pregunta al arrancar: el idioma elegido en la página de registro manda.
-      chrome.storage.local.get({ lang: null }, (res) => {
-        if (LANGS.includes(res.lang)) window.postMessage({ __waas: "langChanged", lang: res.lang }, location.origin);
-      });
+  WAAS.bridge = {
+    log(entry) {
+      queue.push(entry);
+      timer ??= setTimeout(() => { flush().catch(console.warn); }, 400);
+    },
+    async getLog() {
+      await flush();
+      return (await chrome.storage.local.get({ log: [] })).log;
+    },
+    openLog() {
+      return chrome.runtime.sendMessage({ waas: "openLog" });
+    },
+  };
+
+  let openOnMount = false;
+  chrome.runtime.onMessage.addListener((message) => {
+    if (message?.waas !== "togglePanel" && message?.waas !== "openPanel") return;
+    if (WAAS.togglePanel) {
+      if (message.waas === "openPanel") WAAS.openPanel();
+      else WAAS.togglePanel();
+    } else {
+      openOnMount = message.waas === "openPanel" || !openOnMount;
     }
+    return Promise.resolve({ accepted: true });
   });
 
-  chrome.storage.onChanged.addListener((changes) => {
-    if (changes.lang && LANGS.includes(changes.lang.newValue)) {
-      window.postMessage({ __waas: "langChanged", lang: changes.lang.newValue }, location.origin);
+  WAAS.bridge.panelMounted = function () {
+    chrome.runtime.sendMessage({ waas: "panelMounted" }).catch(console.warn);
+    if (openOnMount) {
+      openOnMount = false;
+      WAAS.openPanel();
     }
-  });
+  };
 
-  chrome.runtime.onMessage.addListener((msg) => {
-    if (msg && msg.waas === "togglePanel") window.postMessage({ __waas: "togglePanel" }, location.origin);
-  });
-
-  window.addEventListener("pagehide", () => { flush(); });
+  window.addEventListener("pagehide", () => { flush().catch(console.warn); });
 })();

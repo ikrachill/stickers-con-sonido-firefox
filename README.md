@@ -21,16 +21,21 @@ Si al arrastrarlo no aparece el aviso, escribí `about:addons` en la barra de di
 
 Si todavía no hay un `.xpi` firmado en **Releases**, podés probar la extensión con el método temporal. El ZIP del código fuente que muestra GitHub sirve para obtener los archivos del proyecto.
 
-### Método 2 · Carga temporal desde el código fuente
+### Método 2 · Compilación y carga temporal
 
 1. Descargá el repositorio desde **Code → Download ZIP** y descomprimilo. Si ya tenés una copia local, abrila directamente.
-2. Ubicá la carpeta `extension-firefox`. Fijate que adentro estén `manifest.json`, `background.js` y las carpetas `src` e `icons`.
-3. Abrí Firefox o Zen y escribí `about:debugging` en la barra de direcciones.
-4. Elegí **Este Firefox** en la barra lateral o la opción equivalente en Zen.
-5. Hacé clic en **Cargar complemento temporal**. En el selector de archivos, entrá en `extension-firefox` y abrí [`manifest.json`](extension-firefox/manifest.json).
-6. Fijate que aparezca **Stickers con sonido** en la lista de extensiones temporales. Abrí WhatsApp Web o recargá la pestaña si ya la tenías abierta.
+2. Con Node.js y npm instalados, abrí una terminal en la raíz del repositorio y ejecutá:
 
-La carga dura hasta que cierres o reinicies el navegador. Para volver a usarla, repetí la carga desde `about:debugging`. Si editás algún archivo durante la sesión, usá **Recargar** en la ficha de la extensión y actualizá la pestaña de WhatsApp Web.
+   ```sh
+   npm ci
+   npm run build:firefox
+   ```
+
+3. Abrí Firefox o Zen, escribí `about:debugging` en la barra de direcciones y elegí **Este Firefox** o la opción equivalente en Zen.
+4. Hacé clic en **Cargar complemento temporal** y seleccioná `dist/firefox/manifest.json`. Esa carpeta contiene los codificadores de audio empaquetados.
+5. Abrí WhatsApp Web o recargá la pestaña si ya la tenías abierta.
+
+La carga dura hasta que cierres o reinicies el navegador. Si editás el código, volvé a ejecutar `npm run build:firefox`, usá **Recargar** en la ficha de la extensión y actualizá la pestaña de WhatsApp Web.
 
 [Guía de Mozilla para cargar complementos temporales](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/)
 

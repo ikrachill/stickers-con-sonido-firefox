@@ -1,4 +1,4 @@
-// Registro de eventos y errores (se ejecuta en el mundo de la página).
+// Registro de eventos y errores del panel.
 // Cada entrada se guarda en memoria y se envía a bridge.js, que la persiste en chrome.storage.
 (() => {
   const WAAS = (window.WAAS = window.WAAS || {});
@@ -19,11 +19,14 @@
   function sanitize(value, depth = 0) {
     if (value == null) return value;
     if (depth > 4) return "[profundidad máxima]";
-    if (value instanceof Error || (value && typeof value === "object" && "stack" in value && "message" in value)) {
+    if (typeof value === "object" && "stack" in value && "message" in value) {
       return { name: value.name, message: maskIds(String(value.message)), stack: maskIds(String(value.stack || "")).slice(0, 4000) };
     }
-    if (typeof Blob !== "undefined" && value instanceof Blob) return { blob: true, size: value.size, type: value.type };
-    if (value instanceof ArrayBuffer) return { arrayBuffer: value.byteLength };
+    if (typeof value === "object") {
+      const tag = Object.prototype.toString.call(value);
+      if (tag === "[object Blob]" || tag === "[object File]") return { blob: true, size: value.size, type: value.type };
+      if (tag === "[object ArrayBuffer]") return { arrayBuffer: value.byteLength };
+    }
     if (ArrayBuffer.isView(value)) return { bytes: value.byteLength };
     if (typeof value === "string") return maskIds(value.length > 3000 ? value.slice(0, 3000) + "…" : value);
     if (typeof value === "number" || typeof value === "boolean") return value;
@@ -43,17 +46,19 @@
   }
 
   function log(level, event, data) {
+    let safeData;
+    try { safeData = sanitize(data); } catch { safeData = "[no legible]"; }
     const entry = {
       ts: new Date().toISOString(),
       level,
       event,
       run: WAAS.activeRun,
       session: WAAS.sessionId,
-      data: sanitize(data),
+      data: safeData,
     };
     WAAS.entries.push(entry);
     if (WAAS.entries.length > MAX_MEM) WAAS.entries.splice(0, WAAS.entries.length - MAX_MEM);
-    try { window.postMessage({ __waas: "log", entry }, location.origin); } catch (e) { /* sin bridge */ }
+    WAAS.bridge.log(entry);
     // Solo console.debug: console.warn/error harían aparecer el evento en la página de errores de
     // chrome://extensions como si fuera un fallo de la extensión. El nivel queda en el registro.
     console.debug("[WAAS]", level, event, entry.data ?? "");
@@ -88,7 +93,7 @@
   };
 
   // Errores globales: se registran si vienen de la extensión o si hay una operación en curso.
-  const EXT_MARK = "chrome-extension://";
+  const EXT_MARK = "moz-extension://";
   window.addEventListener("error", (ev) => {
     const stack = (ev.error && ev.error.stack) || "";
     const fromExt = (ev.filename || "").startsWith(EXT_MARK) || stack.includes(EXT_MARK);
@@ -105,22 +110,7 @@
     log("error", fromExt ? "promesa-rechazada-extension" : "promesa-rechazada-pagina", { reason: r });
   });
 
-  // Pide el registro completo persistido (vía bridge). Devuelve [] si no hay respuesta.
-  WAAS.getStoredLog = function () {
-    return new Promise((resolve) => {
-      const reqId = Math.random().toString(36).slice(2);
-      const timer = setTimeout(() => { window.removeEventListener("message", onMsg); resolve(null); }, 3000);
-      function onMsg(ev) {
-        const d = ev.data;
-        if (ev.source !== window || !d || d.__waas !== "logResponse" || d.reqId !== reqId) return;
-        clearTimeout(timer);
-        window.removeEventListener("message", onMsg);
-        resolve(d.log || []);
-      }
-      window.addEventListener("message", onMsg);
-      window.postMessage({ __waas: "getLog", reqId }, location.origin);
-    });
-  };
+  WAAS.getStoredLog = () => WAAS.bridge.getLog().catch(() => null);
 
   log("info", "logger:listo", { version: WAAS.VERSION, url: location.href, ua: navigator.userAgent });
 })();

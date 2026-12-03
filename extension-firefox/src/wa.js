@@ -1,10 +1,13 @@
-// Integración con WhatsApp Web: usa sus propios módulos internos (window.require) para
+// Integración con WhatsApp Web: usa sus propios módulos internos (page.require) para
 // subir el audio, enviar el sticker con stickerAudio y abrir el diálogo nativo de "Reenviar".
 (() => {
   const WAAS = (window.WAAS = window.WAAS || {});
   const log = (lvl, ev, data) => WAAS.log(lvl, ev, data);
   const T = (k, vars) => (WAAS.t ? WAAS.t(k, vars) : k);
   const W = (WAAS.wa = {});
+  const page = window.wrappedJSObject || window;
+  const inPage = (value) => page === window ? value : cloneInto(value, window, { wrapReflectors: true });
+  const pageFunction = (fn) => page === window ? fn : exportFunction(fn, window);
 
   const SOUND_PROPS = ["sound_stickers_consumption_enabled", "sound_stickers_creation_enabled", "sound_stickers_audio_playing_enabled"];
   const NEEDED = [
@@ -16,13 +19,13 @@
   ];
 
   // ------------------------------------------------------------ acceso a módulos
-  function hasLoader() { return typeof window.require === "function" && typeof window.__d === "function"; }
+  function hasLoader() { return typeof page.require === "function" && typeof page.__d === "function"; }
 
   function ns(name) {
-    if (typeof window.importNamespace === "function") {
-      try { const m = window.importNamespace(name); if (m) return m; } catch (e) { /* probar require */ }
+    if (typeof page.importNamespace === "function") {
+      try { const m = page.importNamespace(name); if (m) return m; } catch (e) { /* probar require */ }
     }
-    return window.require(name);
+    return page.require(name);
   }
   function def(name) {
     const m = ns(name);
@@ -30,17 +33,21 @@
   }
   async function load(name, timeoutMs = 15000) {
     try { return ns(name); } catch (e) { /* puede ser un módulo diferido */ }
-    if (typeof window.requireLazy !== "function") throw new Error(T("wa.modUnavailable", { name }));
+    if (typeof page.requireLazy !== "function") throw new Error(T("wa.modUnavailable", { name }));
     await new Promise((resolve, reject) => {
       const t = setTimeout(() => reject(new Error(`Tiempo agotado cargando el módulo ${name}`)), timeoutMs);
-      window.requireLazy([name], () => { clearTimeout(t); resolve(); });
+      page.requireLazy(inPage([name]), pageFunction(() => { clearTimeout(t); resolve(); }));
     });
     return ns(name);
   }
   W.ns = ns; W.def = def; W.load = load; W.hasLoader = hasLoader;
+  W.isReady = () => {
+    try { return hasLoader() && !!ns("WAWebChatCollection")?.ChatCollection; }
+    catch { return false; }
+  };
 
   function waVersion() {
-    try { return (window.Debug && window.Debug.VERSION) || null; } catch (e) { return null; }
+    try { return (page.Debug && page.Debug.VERSION) || null; } catch (e) { return null; }
   }
 
   function abValues() {
@@ -63,16 +70,24 @@
     let caps = null;
     try { caps = await WAAS.capabilities(); } catch (e) { caps = { error: e.message }; }
     let activeChat = null;
-    try { const c = ns("WAWebChatCollection").ChatCollection.getActive(); activeChat = c ? describeChat(c) : null; } catch (e) { activeChat = "error: " + e.message; }
+    let stickerAudio = null;
+    try {
+      const chat = W.getActiveChat();
+      if (chat) {
+        activeChat = describeChat(chat);
+        stickerAudio = recentStickerAudio(chat);
+      }
+    } catch (e) { activeChat = "error: " + e.message; }
     const d = {
       extension: WAAS.VERSION,
       waVersion: waVersion(),
-      loader: { require: typeof window.require, importNamespace: typeof window.importNamespace, requireLazy: typeof window.requireLazy },
+      loader: { require: typeof page.require, importNamespace: typeof page.importNamespace, requireLazy: typeof page.requireLazy },
       modulos: mods,
       abPropsOriginales: W._abOriginal || abValues(),
       abPropsActuales: abValues(),
       navegador: caps,
       chatAbierto: activeChat,
+      stickersConAudio: stickerAudio,
       gatingForzado: !!W._forced,
     };
     log("info", "diagnostico", d);
@@ -102,10 +117,11 @@
       if (!orig.__waas) {
         const patched = function (name) {
           if (SOUND_PROPS.includes(name)) return true;
-          return orig.apply(this, arguments);
+          return Reflect.apply(orig, this, arguments);
         };
-        patched.__waas = true;
-        AB.getABPropConfigValue = patched;
+        const callback = pageFunction(patched);
+        callback.__waas = true;
+        AB.getABPropConfigValue = callback;
       }
       method = "WAWebABProps";
     } catch (e) { log("warn", "gating:abprops-fallo", e); }
@@ -114,9 +130,9 @@
     const ok = () => { try { return G.isSoundStickerCreationEnabled() === true && G.isSoundStickerConsumptionEnabled() === true; } catch (e) { return false; } };
     if (G && !ok()) {
       try {
-        G.isSoundStickerConsumptionEnabled = () => true;
-        G.isSoundStickerCreationEnabled = () => true;
-        G.isSoundStickerPlaybackEnabled = () => true;
+        G.isSoundStickerConsumptionEnabled = pageFunction(() => true);
+        G.isSoundStickerCreationEnabled = pageFunction(() => true);
+        G.isSoundStickerPlaybackEnabled = pageFunction(() => true);
         method = "WAWebSoundStickerGating";
       } catch (e) { log("warn", "gating:modulo-fallo", e); }
     }
@@ -143,10 +159,11 @@
               if (lvl !== "LOG" || RELEVANT.test(msg)) log(lvl === "ERROR" ? "error" : lvl === "WARN" ? "warn" : "info", "wa-" + lvl.toLowerCase(), msg);
             }
           } catch (e) { /* nunca romper el logger de WA */ }
-          return orig.apply(this, arguments);
+          return Reflect.apply(orig, this, arguments);
         };
-        wrapped.__waas = true;
-        L[lvl] = wrapped;
+        const callback = pageFunction(wrapped);
+        callback.__waas = true;
+        L[lvl] = callback;
       }
       W._loggerHooked = true;
       log("info", "walogger:enganchado", null);
@@ -183,23 +200,72 @@
   function toB64(v) {
     if (v == null) return v;
     if (typeof v === "string") return v;
-    const bytes = v instanceof ArrayBuffer ? new Uint8Array(v) : new Uint8Array(v.buffer || v);
+    const bytes = ArrayBuffer.isView(v) ? new Uint8Array(v.buffer, v.byteOffset, v.byteLength) : new Uint8Array(v);
     let s = "";
     for (const b of bytes) s += String.fromCharCode(b);
     return btoa(s);
   }
   function b64Len(s) { try { return atob(s).length; } catch (e) { return -1; } }
 
-  const noopQpl = new Proxy({}, { get: () => () => undefined });
+  function audioFieldBytes(value) {
+    if (value == null) return null;
+    try { return b64Len(toB64(value)); } catch { return -1; }
+  }
 
-  W.uploadAudio = async function (oggBlob, seconds, chat) {
+  function describeStickerAudio(audio) {
+    if (!audio || typeof audio !== "object") return null;
+    return {
+      formato: typeof audio.mimetype === "string" ? audio.mimetype : null,
+      bytes: audio.size ?? audio.fileLength ?? null,
+      segundos: audio.duration ?? audio.seconds ?? null,
+      tieneRuta: !!audio.directPath,
+      tieneUrl: !!(audio.deprecatedMms3Url || audio.url),
+      tieneMarcaDeClave: audio.mediaKeyTimestamp != null,
+      claveBytes: audioFieldBytes(audio.mediaKey),
+      hashBytes: audioFieldBytes(audio.filehash ?? audio.fileSha256),
+      hashCifradoBytes: audioFieldBytes(audio.encFilehash ?? audio.fileEncSha256),
+      sidecarBytes: audioFieldBytes(audio.streamingSidecar ?? audio.sidecar),
+    };
+  }
+
+  function messageAudio(message) {
+    return message?.stickerAudio ?? message?.attributes?.stickerAudio;
+  }
+
+  function recentStickerAudio(chat) {
+    const messages = chat.msgs?.getModelsArray?.();
+    if (!messages) return null;
+    const result = { recibido: null, enviado: null };
+    for (let i = messages.length - 1; i >= Math.max(0, messages.length - 80); i--) {
+      const message = messages[i];
+      const audio = messageAudio(message);
+      if (!audio) continue;
+      const direction = message.id?.fromMe ? "enviado" : "recibido";
+      result[direction] ??= { animado: !!message.isAnimated, audio: describeStickerAudio(audio) };
+      if (result.recibido && result.enviado) break;
+    }
+    return result;
+  }
+
+
+  W.uploadAudio = async function (audioBlob, seconds, chat, expectedHash) {
+    if (!["audio/ogg; codecs=opus", "audio/mp4"].includes(audioBlob.type) ||
+        !audioBlob.size || audioBlob.size > WAAS.limits.MAX_AUDIO_BYTES) throw new Error(T("wa.invalidAudio", { val: audioBlob.type }));
+    const bytes = new Uint8Array(await audioBlob.arrayBuffer());
+    const filehash = await WAAS._internals.sha256b64(bytes);
+    if (expectedHash && expectedHash !== filehash) throw new Error("El audio y el sticker tienen hashes distintos");
     const MT = ns("WAWebMmsMediaTypes").MEDIA_TYPES;
     let uploadOrigin = 1;
     try { uploadOrigin = def("WAWebMediaGetUploadOriginForChat")(chat); } catch (e) { log("warn", "subida:origen", e); }
-    const params = {
-      blob: oggBlob, type: MT.AUDIO, signal: new AbortController().signal, uploadQpl: noopQpl,
+    const params = inPage({
+      blob: audioBlob, type: MT.AUDIO,
       uploadOrigin, fileOrigin: undefined, userUploadAttemptCount: 0, forwardedFromWeb: false, isViewOnce: false, isHdPhoto: false,
-    };
+    });
+    params.signal = new page.AbortController().signal;
+    const noop = pageFunction(() => undefined);
+    const proxyHandler = inPage({});
+    proxyHandler.get = pageFunction(() => noop);
+    params.uploadQpl = new page.Proxy(inPage({}), proxyHandler);
     let res, via;
     try {
       const metrics = def("WAWebCreateMediaUploadMetrics")(params);
@@ -210,54 +276,61 @@
       res = await def("WAWebUploadManager").encryptAndUpload(params);
       via = "UploadManager";
     }
-    const bytes = new Uint8Array(await oggBlob.arrayBuffer());
-    const filehash = await WAAS._internals.sha256b64(bytes);
+    const uploaderHash = toB64(res.filehash ?? res.fileSha256);
+    if (uploaderHash && b64Len(uploaderHash) === 32 && uploaderHash !== filehash) {
+      throw new Error("WhatsApp devolvió un hash distinto del audio subido");
+    }
     const stickerAudio = {
       deprecatedMms3Url: res.url || undefined,
       directPath: res.directPath,
       mediaKey: toB64(res.mediaKey),
       mediaKeyTimestamp: res.mediaKeyTimestamp,
       filehash,
-      encFilehash: toB64(res.encFilehash),
+      encFilehash: toB64(res.encFilehash ?? res.fileEncSha256),
       size: bytes.length,
-      mimetype: "audio/ogg; codecs=opus",
+      mimetype: audioBlob.type,
       duration: seconds,
     };
+    const sidecar = res.streamingSidecar ?? res.sidecar;
+    const sidecarBytes = audioFieldBytes(sidecar);
+    if (sidecarBytes > 0 && sidecarBytes % 10 === 0) stickerAudio.streamingSidecar = toB64(sidecar);
     let complete = null;
-    try { complete = ns("WAWebSoundStickerUtils").isCompleteStickerAudio(stickerAudio); } catch (e) { complete = "error: " + e.message; }
+    try { complete = ns("WAWebSoundStickerUtils").isCompleteStickerAudio(inPage(stickerAudio)); } catch (e) { complete = "error: " + e.message; }
     log(complete === true ? "info" : "error", "subida:audio", {
       via,
-      tiposRespuesta: Object.fromEntries(Object.entries(res || {}).map(([k, v]) => [k, v == null ? String(v) : v.constructor ? v.constructor.name : typeof v])),
-      directPath: stickerAudio.directPath ? stickerAudio.directPath.split("?")[0] : null,
-      tieneUrl: !!stickerAudio.deprecatedMms3Url,
-      mediaKeyBytes: b64Len(stickerAudio.mediaKey),
-      encFilehashBytes: b64Len(stickerAudio.encFilehash),
-      filehash, size: stickerAudio.size, duration: seconds,
+      camposRespuesta: Object.keys(res),
+      sidecarRespuestaBytes: sidecarBytes,
+      audio: describeStickerAudio(stickerAudio),
       isCompleteStickerAudio: complete,
     });
     if (complete !== true) throw new Error(T("wa.invalidAudio", { val: complete }));
-    return stickerAudio;
+    return inPage(stickerAudio);
   };
 
   // ------------------------------------------------------------ envío del sticker
   W.sendSticker = async function (chat, webpBlob, info, stickerAudio) {
     const Opaque = def("WAWebMediaOpaqueData");
     const MediaPrep = def("WAWebMediaPrep");
-    const opaque = await Opaque.createFromData(webpBlob, "image/webp");
-    const data = {
-      type: "sticker", mediaBlob: opaque, mimetype: "image/webp", size: webpBlob.size,
+    const opaque = await Opaque.createFromData(inPage(webpBlob), "image/webp");
+    const data = inPage({
+      type: "sticker", mimetype: "image/webp", size: webpBlob.size,
       fullWidth: info.lado || 512, fullHeight: info.lado || 512, isAnimated: !!info.isAnimated, emojis: ["🔊"],
-    };
-    const prep = new MediaPrep("sticker", Promise.resolve(data));
+    });
+    data.mediaBlob = opaque;
+    const prep = new MediaPrep("sticker", page.Promise.resolve(data));
     log("info", "envio:preparado", { chat: describeChat(chat), webpBytes: webpBlob.size, conAudio: !!stickerAudio });
-    const res = await prep.sendToChat({ chat, options: stickerAudio ? { stickerAudio } : {} });
+    const payload = inPage({ options: {} });
+    payload.chat = chat;
+    if (stickerAudio) payload.options.stickerAudio = stickerAudio;
+    const res = await prep.sendToChat(payload);
     const OK = ns("WAWebSendMsgResultAction").SendMsgResult.OK;
     const msg = res && res.msg;
     const resumen = {
       resultado: res && res.messageSendResult,
       ok: res && res.messageSendResult === OK,
       msgId: msg && msg.id ? WAAS.maskIds(String(msg.id._serialized || msg.id)) : null,
-      msgTieneStickerAudio: msg ? !!(msg.stickerAudio || (msg.attributes && msg.attributes.stickerAudio)) : null,
+      msgTieneStickerAudio: msg ? !!messageAudio(msg) : null,
+      audio: describeStickerAudio(messageAudio(msg)),
       ack: msg ? msg.ack : null,
     };
     log(resumen.ok ? "info" : "error", "envio:resultado", resumen);
@@ -288,20 +361,16 @@
       const MC = ns("WAWebMsgCollection").MsgCollection;
       model = MC.get(msg.id) || msg;
     } catch (e) { /* usar msg */ }
-    const close = MM.closeModalManager || (() => MM.ModalManager.close());
-    MM.ModalManager.open(
-      React.createElement(FL.ForwardMessageFlowLoadable, {
-        msgs: [SU.unproxy(model)],
-        onClose: close,
-        onForward: (msgs) => log("info", "reenvio:hecho", { mensajes: msgs ? msgs.length : null }),
-      }),
-      { transition: "modal-flow" }
-    );
+    const props = inPage({ msgs: [] });
+    props.msgs.push(SU.unproxy(model));
+    props.onClose = MM.closeModalManager || pageFunction(() => MM.ModalManager.close());
+    props.onForward = pageFunction((msgs) => log("info", "reenvio:hecho", { mensajes: msgs ? msgs.length : null }));
+    MM.ModalManager.open(React.createElement(FL.ForwardMessageFlowLoadable, props), inPage({ transition: "modal-flow" }));
     log("info", "reenvio:dialogo-abierto", null);
   };
 
   // Flujo completo: subir audio, enviar al chat de destino y (opcional) abrir Reenviar.
-  W.publish = async function ({ webp, ogg, info }, { destino = "propio", abrirReenviar = true, onProgress } = {}) {
+  W.publish = async function ({ webp, audio, info }, { destino = "propio", abrirReenviar = true, onProgress } = {}) {
     const prog = onProgress || (() => {});
     W.hookWALogger();
     if (!W.forceSoundStickers()) log("warn", "publicar:gating", "No se pudo activar la opción de stickers con sonido; el audio podría descartarse");
@@ -309,7 +378,7 @@
     const chat = destino === "abierto" ? W.getActiveChat() : await W.getSelfChat();
     if (!chat) throw new Error(T(destino === "abierto" ? "wa.noOpenChat" : "wa.noSelfChat"));
     prog(T("wa.uploadingAudio"));
-    const stickerAudio = await W.uploadAudio(ogg, info.segundosAudio, chat);
+    const stickerAudio = await W.uploadAudio(audio, info.segundosAudio, chat, info.soundSha256);
     prog(T("wa.sendingSticker"));
     const msg = await W.sendSticker(chat, webp, info, stickerAudio);
     if (abrirReenviar) {

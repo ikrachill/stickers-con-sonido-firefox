@@ -6,14 +6,10 @@
 
   async function waitForWA(maxMs = 180000) {
     const t0 = Date.now();
+
     while (Date.now() - t0 < maxMs) {
-      try {
-        if (WAAS.wa.hasLoader()) {
-          const CC = WAAS.wa.ns("WAWebChatCollection");
-          if (CC && CC.ChatCollection) return Date.now() - t0;
-        }
-      } catch (e) { /* aún cargando */ }
-      await new Promise((r) => setTimeout(r, 1000));
+      if (WAAS.wa.isReady()) return Date.now() - t0;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
     }
     throw new Error(WAAS.t ? WAAS.t("wa.loadTimeout") : "WhatsApp Web no terminó de cargar en 3 minutos (¿sesión cerrada o código cambiado?)");
   }

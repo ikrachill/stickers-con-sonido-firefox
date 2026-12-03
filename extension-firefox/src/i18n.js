@@ -113,6 +113,7 @@
       "fmt.stillLabel": "Enviar como imagen fija (experimental)",
       "fmt.stillHint": "Por defecto la imagen se envía como un sticker animado de un solo cuadro que dura lo que el audio, igual que los stickers con sonido conocidos. Marca esto para probar si WhatsApp también acepta el sonido en un sticker fijo.",
       "fmt.stereoLabel": "Mantener el audio en estéreo",
+      "fmt.m4aLabel": "Audio M4A (AAC mono, prueba para iPhone)",
       "fmt.stereoWarn": "El audio pesará el doble: ≈ {stereo} en este tramo (máximo 1 MB).",
       "fmt.stereoNoFit": "En estéreo este tramo no cabe en 1 MB: acórtalo o déjalo en mono.",
       "fmt.fpsWarn": "A 30 fps, en algunos celulares el sticker no se reproduce completo o se desfasa del audio. Con 25 fps o menos no pasa.",
@@ -142,7 +143,7 @@
       "create.destOpenFwd": "Enviar al chat abierto y abrir Reenviar",
       "create.destSelf": "Guardar en mi chat (Tú) y abrir Reenviar",
       "create.send": "Enviar",
-      "create.download": "Descargar .webp y .ogg",
+      "create.download": "Descargar sticker y audio",
       "create.stale": "Cambiaste algo después de crear este sticker. Pulsa «Crear sticker con los cambios»; si lo envías ahora, se envía la versión anterior.",
       "create.ready": "Sticker listo. Revisa la vista previa y envíalo.",
       "create.sent": "Enviado.",
@@ -150,7 +151,7 @@
       "create.sendErr": "Error al enviar: {msg}",
       "create.infoStill": " · fijo",
       "create.infoImgAudio": "imagen {img} · audio {aud}",
-      "create.infoLine": "{dur} · {side} px{fps}{still} · calidad {q} · sticker {webp}{est} · audio {ogg} a {kbps} kbps{ch}",
+      "create.infoLine": "{dur} · {side} px{fps}{still} · calidad {q} · sticker {webp}{est} · audio {audio} ({format}) a {kbps} kbps{ch}",
       "create.infoEst": " (estimado {est})",
       "create.infoStereo": " · estéreo",
 
@@ -335,6 +336,7 @@
       "fmt.stillLabel": "Send as still image (experimental)",
       "fmt.stillHint": "By default the image is sent as a single-frame animated sticker lasting as long as the audio, matching known sound stickers. Check this to test if WhatsApp also accepts sound on a static sticker.",
       "fmt.stereoLabel": "Keep the audio in stereo",
+      "fmt.m4aLabel": "M4A audio (mono AAC, iPhone test)",
       "fmt.stereoWarn": "The audio will weigh twice as much: ≈ {stereo} for this clip (max. 1 MB).",
       "fmt.stereoNoFit": "In stereo this clip doesn't fit in 1 MB: shorten it or keep it mono.",
       "fmt.fpsWarn": "At 30 fps, on some phones the sticker doesn't play to the end or drifts out of sync with the audio. At 25 fps or less this doesn't happen.",
@@ -364,7 +366,7 @@
       "create.destOpenFwd": "Send to open chat & open Forward",
       "create.destSelf": "Save to my chat (You) & open Forward",
       "create.send": "Send",
-      "create.download": "Download .webp & .ogg",
+      "create.download": "Download sticker and audio",
       "create.stale": "You changed something after creating this sticker. Click «Recreate sticker with changes»; sending now will send the previous version.",
       "create.ready": "Sticker ready. Check the preview and send it.",
       "create.sent": "Sent.",
@@ -372,7 +374,7 @@
       "create.sendErr": "Failed to send: {msg}",
       "create.infoStill": " · still",
       "create.infoImgAudio": "image {img} · audio {aud}",
-      "create.infoLine": "{dur} · {side} px{fps}{still} · quality {q} · sticker {webp}{est} · audio {ogg} at {kbps} kbps{ch}",
+      "create.infoLine": "{dur} · {side} px{fps}{still} · quality {q} · sticker {webp}{est} · audio {audio} ({format}) at {kbps} kbps{ch}",
       "create.infoEst": " (est. {est})",
       "create.infoStereo": " · stereo",
 
@@ -541,6 +543,7 @@
       "fmt.stillLabel": "Enviar como imagem fixa (experimental)",
       "fmt.stillHint": "Por padrão, a imagem é enviada como uma figurinha animada de um só quadro que dura o mesmo que o áudio, igual às figurinhas com som conhecidas. Marque esta opção para testar se o WhatsApp também aceita som numa figurinha fixa.",
       "fmt.stereoLabel": "Manter o áudio em estéreo",
+      "fmt.m4aLabel": "Audio M4A (AAC mono, teste para iPhone)",
       "fmt.stereoWarn": "O áudio vai pesar o dobro: ≈ {stereo} neste trecho (máximo de 1 MB).",
       "fmt.stereoNoFit": "Em estéreo este trecho não cabe em 1 MB: encurte ou deixe em mono.",
       "fmt.fpsWarn": "A 30 fps, em alguns celulares a figurinha não toca até o fim ou fica fora de sincronia com o áudio. Com 25 fps ou menos isso não acontece.",
@@ -568,7 +571,7 @@
       "create.destOpenFwd": "Enviar para a conversa aberta e abrir Encaminhar",
       "create.destSelf": "Salvar na minha conversa (Você) e abrir Encaminhar",
       "create.send": "Enviar",
-      "create.download": "Baixar .webp e .ogg",
+      "create.download": "Baixar figurinha e audio",
       "create.stale": "Você mudou algo depois de criar esta figurinha. Clique em «Criar figurinha com as alterações»; se enviar agora, vai a versão anterior.",
       "create.ready": "Figurinha pronta. Confira a prévia e envie.",
       "create.sent": "Enviada.",
@@ -576,7 +579,7 @@
       "create.sendErr": "Erro ao enviar: {msg}",
       "create.infoStill": " · fixa",
       "create.infoImgAudio": "imagem {img} · áudio {aud}",
-      "create.infoLine": "{dur} · {side} px{fps}{still} · qualidade {q} · figurinha {webp}{est} · áudio {ogg} a {kbps} kbps{ch}",
+      "create.infoLine": "{dur} · {side} px{fps}{still} · qualidade {q} · figurinha {webp}{est} · áudio {audio} ({format}) a {kbps} kbps{ch}",
       "create.infoEst": " (estimado {est})",
       "create.infoStereo": " · estéreo",
       "tools.summary": "Ferramentas de teste (registro, diagnóstico)",
@@ -674,9 +677,8 @@
     WAAS.lang = lang;
     if (persist) {
       try { localStorage.setItem(LANG_KEY, JSON.stringify(lang)); } catch (e) { /* ignore */ }
-      try { window.postMessage({ __waas: "setLang", lang }, location.origin); } catch (e) { /* ignore */ }
       if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
-        try { chrome.storage.local.set({ lang }); } catch (e) { /* ignore */ }
+        chrome.storage.local.set({ lang }).catch(() => {});
       }
     }
     for (const fn of listeners) {
@@ -684,18 +686,17 @@
     }
   };
 
-  // En WhatsApp Web (sin chrome.storage) el puente avisa si el idioma cambió en otra página
-  // de la extensión (por ejemplo, la del registro), y responde al arrancar con el idioma guardado.
-  const pageWorld = typeof chrome === "undefined" || !chrome.storage;
-  if (pageWorld) {
-    window.addEventListener("message", (ev) => {
-      if (ev.source !== window || !ev.data || ev.data.__waas !== "langChanged") return;
-      const lang = ev.data.lang;
-      if (!SUPPORTED.includes(lang)) return;
-      try { localStorage.setItem(LANG_KEY, JSON.stringify(lang)); } catch (e) { /* ignore */ }
-      WAAS.setLang(lang, { persist: false });
+  function syncLang(lang) {
+    if (!SUPPORTED.includes(lang)) return;
+    try { localStorage.setItem(LANG_KEY, JSON.stringify(lang)); } catch { /* sin almacenamiento */ }
+    WAAS.setLang(lang, { persist: false });
+  }
+
+  if (typeof chrome !== "undefined" && chrome.storage) {
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area === "local" && changes.lang) syncLang(changes.lang.newValue);
     });
-    try { window.postMessage({ __waas: "getLang" }, location.origin); } catch (e) { /* ignore */ }
+    chrome.storage.local.get("lang").then(({ lang }) => syncLang(lang)).catch(() => {});
   }
 
   WAAS.t = (key, vars) => {

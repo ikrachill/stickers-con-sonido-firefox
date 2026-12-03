@@ -12,6 +12,9 @@
   },
   "permissions": ["storage"],
   "host_permissions": ["https://web.whatsapp.com/*"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'; upgrade-insecure-requests"
+  },
   "background": {
     "scripts": ["background.js"]
   },
@@ -40,7 +43,7 @@
   ],
   "browser_specific_settings": {
     "gecko": {
-      "id": "ikrachill.stickers@zenbrowser.app",
+      "id": "stickers-sonido-local@zenbrowser.app",
       "strict_min_version": "142.0",
       "data_collection_permissions": {
         "required": ["none"]

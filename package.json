@@ -1,0 +1,29 @@
+{
+  "name": "stickerconaudio",
+  "version": "1.0.0",
+  "description": "Con esta extensión podés armar stickers con audio desde el navegador, revisar cómo queda y mandarlo desde WhatsApp Web. Este fork parte de la extensión de Shirtep para Chrome, Edge y Brave y la adapto para Firefox y Zen.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build:firefox": "node build-firefox.cjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ikrachill/stickers-con-sonido-firefox.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/ikrachill/stickers-con-sonido-firefox/issues"
+  },
+  "homepage": "https://github.com/ikrachill/stickers-con-sonido-firefox#readme",
+  "dependencies": {
+    "@mediabunny/aac-encoder": "^1.66.5",
+    "libopus-wasm": "^0.4.1",
+    "mediabunny": "^1.66.5",
+    "wasm-media-encoders": "^0.7.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
