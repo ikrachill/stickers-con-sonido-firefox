@@ -1,12 +1,10 @@
 <div align="center">
   <img src="extension/icons/icono.svg" width="150" alt="Ícono de Stickers con sonido">
   <h1>Stickers con sonido</h1>
-  <p>Crea stickers con audio desde WhatsApp Web. Funciona en Firefox, Zen y navegadores Chromium.</p>
+  <p>Creá stickers con audio desde WhatsApp Web. Compatible con navegadores basados en Gecko (Firefox, Zen, LibreWolf y Waterfox) y Chromium (Chrome, Edge, Brave, Opera y Vivaldi), en versiones que cumplan los requisitos de la extensión.</p>
   <p>
-    <!-- Link al .xpi: reemplazá el href por la URL del XPI firmado en Releases. -->
-    <a href="https://github.com/ikrachill/stickers-con-sonido-firefox/releases"><img src="https://img.shields.io/badge/Descargar%20para%20Firefox-BB86FC?style=for-the-badge&amp;logo=firefox&amp;logoColor=20112F" alt="Descargar para Firefox"></a>
-    <!-- Link al .zip: reemplazá el href por la URL del ZIP de Chrome en Releases. -->
-    <a href="https://github.com/ikrachill/stickers-con-sonido-firefox/releases"><img src="https://img.shields.io/badge/Descargar%20para%20Chrome-blue?style=for-the-badge&amp;logo=googlechrome&amp;logoColor=white" alt="Descargar para Chrome"></a>
+    <a href="https://github.com/ikrachill/stickers-con-sonido-firefox/releases/download/v0.8.2-firefox/StickeriKrAudio.xpi"><img src="https://img.shields.io/badge/Descargar%20para%20Firefox-BB86FC?style=for-the-badge&amp;logo=firefox&amp;logoColor=20112F" alt="Descargar para Firefox"></a>
+    <a href="https://github.com/ikrachill/stickers-con-sonido-firefox/releases/download/v0.8.2-firefox/StickeriKrAudioChrome.zip"><img src="https://img.shields.io/badge/Descargar%20para%20Chrome-blue?style=for-the-badge&amp;logo=googlechrome&amp;logoColor=white" alt="Descargar para Chrome"></a>
   </p>
   <p>Gratis y sin fines de lucro. Extensión independiente de WhatsApp y Meta.</p>
 </div>
@@ -46,8 +44,8 @@ Los dos builds parten de `extension/` y generan `dist/firefox/` y `dist/chrome/`
 
 [PolyForm Noncommercial 1.0.0](LICENSE.md).
 
-## Donaciones
+## Apoyá el proyecto
 
-Si querés invitarme un café, podés hacerlo a través de [Morse](https://morsemoney.com/es/countries/paraguay) (mi alias es: [TU ALIAS]).
+Si querés apoyar el proyecto, compartilo con otros usuarios de Firefox o Zen. ¡Eso ya es una gran ayuda!
 
 <sub>Este proyecto es una reingeniería y adaptación del código original de Shirtep (WA-audio-stickers). Se reescribió casi toda la lógica para que funcione en Firefox, Zen y navegadores Chromium, con una interfaz renovada y soporte para audio en iOS.</sub>
