@@ -1,3 +1,5 @@
+<img src="banner.svg" width="100%" alt="Stickers con sonido. Crea stickers con audio desde WhatsApp Web.">
+
 <div align="center">
   <img src="extension/icons/icono.svg" width="150" alt="Ícono de Stickers con sonido">
   <h1>Stickers con sonido</h1>
@@ -24,13 +26,31 @@
 
 En ambos casos, abrí WhatsApp Web o recargá la pestaña si ya la tenías abierta.
 
+## Capturas de pantalla
+
+<div align="center">
+  <h3>Video</h3>
+  <p><img src="docs/capturas/tab-video.png" width="380" alt="Tab Video"></p>
+  <p>Crea stickers a partir de un video con su propio sonido.</p>
+
+  <h3>Imagen + audio</h3>
+  <p><img src="docs/capturas/tab-imagen.png" width="380" alt="Tab Imagen + audio"></p>
+  <p>Combina una imagen fija con un audio personalizado.</p>
+
+  <h3>Video o GIF + audio</h3>
+  <p><img src="docs/capturas/tab-gif.png" width="380" alt="Tab Video o GIF + audio"></p>
+  <p>Usa una animación (video o GIF) y asígnale otro audio.</p>
+</div>
+
 ## Cómo usarla
 
 Abrí un chat en WhatsApp Web y hacé clic en el ícono de la extensión. Elegí **Video**, **Imagen + audio** o **Video o GIF + audio**, cargá tus archivos y marcá el tramo que querés usar. Si el panel te pide calcular las opciones, elegí la calidad que prefieras. Después creá el sticker, revisá la vista previa y mandalo desde el panel.
 
-## Compilá desde el código fuente
+## Para desarrolladores: Compilá desde el código fuente
 
-Con Node.js y npm instalados, abrí una terminal en la raíz del repositorio y ejecutá
+Si querés modificar la extensión o generar tu propia versión, podés clonar el repositorio y compilarlo. Necesitás tener Node.js y npm instalados.
+
+Abrí una terminal en la raíz del repositorio y ejecutá
 
 ```sh
 npm ci

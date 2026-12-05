@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="280" viewBox="0 0 1200 280" role="img" aria-labelledby="title subtitle">
+  <title id="title">Stickers con sonido</title>
+  <desc id="subtitle">Crea stickers con audio desde WhatsApp Web</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#17131f"/>
+      <stop offset=".61" stop-color="#302047"/>
+      <stop offset="1" stop-color="#674395"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="1" cy="0" r=".72">
+      <stop stop-color="#bb86fc" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#bb86fc" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#a786ff"/>
+      <stop offset="1" stop-color="#6d4aff"/>
+    </linearGradient>
+    <clipPath id="frame">
+      <rect width="1200" height="280" rx="24"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="280" fill="url(#background)"/>
+    <rect width="1200" height="280" fill="url(#glow)"/>
+    <g fill="none" stroke="#e4ccff" stroke-width="2">
+      <circle cx="1195" cy="136" r="132" opacity=".24"/>
+      <circle cx="1195" cy="136" r="173" opacity=".17"/>
+      <circle cx="1195" cy="136" r="214" opacity=".10"/>
+    </g>
+    <rect x="1" y="1" width="1198" height="278" rx="23" fill="none" stroke="#dec5ff" stroke-opacity=".24" stroke-width="2"/>
+
+    <g transform="translate(190 76)">
+      <rect x="4" y="11" width="120" height="120" rx="28" fill="#0f091b" opacity=".36"/>
+      <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#tile)" stroke="#e4d8ff" stroke-opacity=".45"/>
+      <path d="M30 22h62a12 12 0 0 1 12 12v40l-30 30H30a12 12 0 0 1-12-12V34a12 12 0 0 1 12-12Z" fill="#fff"/>
+      <path d="m104 74-30 30V86a12 12 0 0 1 12-12Z" fill="#cbbcff"/>
+      <path d="M32 52h11l16-14v44L43 68H32Z" fill="#6d4aff"/>
+      <path d="M67 49a12 12 0 0 1 0 22M77 39a24 24 0 0 1 0 42" fill="none" stroke="#6d4aff" stroke-width="7" stroke-linecap="round"/>
+    </g>
+    <g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+      <text x="360" y="138" fill="#fff" font-size="62" font-weight="750" letter-spacing="-1.6">Stickers con sonido</text>
+      <text x="363" y="184" fill="#e2d9ea" font-size="27">Crea stickers con audio desde WhatsApp Web</text>
+    </g>
+  </g>
+</svg>
