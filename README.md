@@ -1,8 +1,6 @@
 <img src="banner.svg" width="100%" alt="Stickers con sonido. Crea stickers con audio desde WhatsApp Web.">
 
 <div align="center">
-  <img src="extension/icons/icono.svg" width="150" alt="Ícono de Stickers con sonido">
-  <h1>Stickers con sonido</h1>
   <p>Creá stickers con audio desde WhatsApp Web. Compatible con navegadores basados en Gecko (Firefox, Zen, LibreWolf y Waterfox) y Chromium (Chrome, Edge, Brave, Opera y Vivaldi), en versiones que cumplan los requisitos de la extensión.</p>
   <p>
     <a href="https://github.com/ikrachill/stickers-con-sonido-firefox/releases/download/v0.8.2-firefox/StickeriKrAudio.xpi"><img src="https://img.shields.io/badge/Descargar%20para%20Firefox-BB86FC?style=for-the-badge&amp;logo=firefox&amp;logoColor=20112F" alt="Descargar para Firefox"></a>
